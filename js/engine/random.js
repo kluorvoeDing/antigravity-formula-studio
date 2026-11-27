@@ -88,11 +88,20 @@ export function rerollCategories(domain, base, categoryIds, rng = Math.random, t
         const candidates = category.modules.filter((m) => ix.modules.get(m.id).group.id === group.id);
         const fresh = i < tries / 2 ? candidates.filter((m) => !baselineIds.has(m.id)) : [];
         const orderedPool = fresh.length ? [...shuffle(fresh, rng), ...shuffle(candidates.filter((m) => baselineIds.has(m.id)), rng)] : shuffle(candidates, rng);
-        const want = group.mode === "one" ? 1 : Math.max(effectiveMin(group, recipe), Math.min(group.max, 1 + Math.floor(rng() * 3)));
+        const min = effectiveMin(group, recipe);
+        const want = i >= tries / 2
+          ? min
+          : group.mode === "one"
+            ? (min > 0 || rng() < 0.75 ? 1 : 0)
+            : Math.max(min, Math.min(group.max, group.min === 0 ? (rng() < 0.7 ? 1 : 0) : 1 + Math.floor(rng() * 2)));
+        const beforeFacets = check(domain, recipe, style).filter((issue) => issue.code === "facet").length;
         for (const module of orderedPool) {
           if (picksInGroup(ix, recipe, category.id, group.id).length >= want) break;
           const res = toggle(domain, recipe, module.id);
-          if (!res.reason) recipe = res.recipe;
+          if (res.reason) continue;
+          const afterFacets = check(domain, res.recipe, style).filter((issue) => issue.code === "facet").length;
+          if (afterFacets > beforeFacets) continue;
+          recipe = res.recipe;
         }
       }
     }

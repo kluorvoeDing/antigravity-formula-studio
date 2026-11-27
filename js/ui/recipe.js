@@ -332,10 +332,28 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
           { class: "issues" },
           issues.map((issue) => {
             const target = issue.categoryId ? stepOf.get(issue.categoryId) : stepOf.get(ix.modules.get(issue.ids[0])?.category.id);
+            const fixBtns = [];
+            if (issue.code === "conflict" || issue.code === "facet") {
+              for (const id of issue.ids) {
+                const modName = ix.modules.get(id)?.module.zh ?? id;
+                fixBtns.push(h("button", { type: "button", class: "issue-fix", on: { click: () => actions.toggleModule(id) } }, `移除「${modName}」`));
+              }
+            } else if (issue.code === "requires" && issue.ids.length >= 2) {
+              const ownerName = ix.modules.get(issue.ids[0])?.module.zh ?? issue.ids[0];
+              const needName = ix.modules.get(issue.ids[1])?.module.zh ?? issue.ids[1];
+              fixBtns.push(h("button", { type: "button", class: "issue-fix", on: { click: () => actions.toggleModule(issue.ids[1]) } }, `補選「${needName}」`));
+              fixBtns.push(h("button", { type: "button", class: "issue-fix", on: { click: () => actions.toggleModule(issue.ids[0]) } }, `移除「${ownerName}」`));
+            } else if (issue.code === "long") {
+              fixBtns.push(h("button", { type: "button", class: "issue-fix is-primary", on: { click: () => actions.trimToLimit(SOFT_LIMIT) } }, `一鍵精簡至 ${SOFT_LIMIT} 項內`));
+              if (!pickedExpanded) {
+                fixBtns.push(h("button", { type: "button", class: "issue-fix", on: { click: () => { pickedExpanded = true; render(store.get()); } } }, "展開已選清單"));
+              }
+            }
             return h(
               "li",
               { class: `is-${issue.level}` },
-              target ? h("button", { type: "button", on: { click: () => actions.goStep(target.step.id) } }, issue.msg) : issue.msg,
+              target ? h("button", { type: "button", class: "issue-msg", on: { click: () => actions.goStep(target.step.id) } }, issue.msg) : h("span", { class: "issue-msg" }, issue.msg),
+              fixBtns.length > 0 && h("div", { class: "issue-fixes" }, fixBtns),
             );
           }),
         ),

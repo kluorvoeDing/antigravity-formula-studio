@@ -10,6 +10,10 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let yearlyBilling = false;
   let openFaq = 0;
   let megaOpen = false;
+  let cmdOpen = false;
+  let toastText = "";
+  let toastTimer = 0;
+  let themeOverride = null;
   let modalViewport = "desktop";
   let lastDomain = null;
   let lastState = null;
@@ -20,7 +24,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   function renderModalContent() {
     if (!lastDomain || !lastState) return;
     const prevScroll = modal.querySelector(".cp-stage.is-fullpage")?.scrollTop ?? 0;
-    const model = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState));
+    const model = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride });
     const stage = renderCompositePreview(model, {
       compact: false,
       viewport: modalViewport,
@@ -29,6 +33,8 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
       yearlyBilling,
       openFaq,
       megaOpen,
+      cmdOpen,
+      toastText,
       onTabChange: (idx) => {
         activeTab = idx;
         renderModalContent();
@@ -49,30 +55,43 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
         megaOpen = !megaOpen;
         renderModalContent();
       },
+      onToggleCmd: () => {
+        cmdOpen = !cmdOpen;
+        renderModalContent();
+      },
+      onTriggerToast: (msg) => {
+        toastText = msg || "已觸發頁面通知元件";
+        renderModalContent();
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastText = "";
+          if (modal.open) renderModalContent();
+        }, 1800);
+      },
+      onToggleTheme: () => {
+        themeOverride = (themeOverride ?? model.colorMode) === "dark" ? "light" : "dark";
+        renderModalContent();
+      },
       onMoveSection: (from, to) => actions.movePick("section", from, to),
       onRemoveSection: (id) => actions.toggleModule(id),
     });
     const replay = () => renderModalContent();
     const secCount = model.sections.length || 6;
+    const subText = `${model.labels.layout} × ${model.labels.style} × ${model.labels.color} × ${model.labels.motion} · ${secCount} 個區塊`;
 
     mount(
       modal,
       h(
         "div",
         { class: "pm-head" },
-        h(
-          "div",
-          { class: "pm-title-wrap" },
-          h("h2", { id: "preview-modal-title" }, "整頁積木互動沙盒"),
-          h("p", { class: "pm-sub", title: `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊` }, `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊`),
-        ),
+        h("div", { class: "pm-title-wrap" }, h("h2", { id: "preview-modal-title" }, "整頁積木互動沙盒"), h("p", { class: "pm-sub", title: subText }, subText)),
         h(
           "div",
           { class: "pm-tools" },
           h("button", { type: "button", class: ["ghost", modalViewport === "desktop" && "is-active"], on: { click: () => { modalViewport = "desktop"; renderModalContent(); } } }, "桌面"),
           h("button", { type: "button", class: ["ghost", modalViewport === "mobile" && "is-active"], on: { click: () => { modalViewport = "mobile"; renderModalContent(); } } }, "手機"),
           h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["layout"], "版型") } }, "換版型"),
-          h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格") } }, "換風格"),
+          h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格"); } } }, "換風格"),
           h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "換動效"),
           h("button", { type: "button", class: "ghost", on: { click: replay } }, "重播進場"),
           onExportHtml && h("button", { type: "button", class: "ghost", on: { click: onExportHtml } }, "下載 HTML 骨架"),
@@ -81,6 +100,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
         ),
       ),
       h("div", { class: "pm-stage-wrap" }, stage),
+      h("p", { class: "pm-note" }, "註：版型、頁面區塊順序、風格、具體配色、字體、形狀、動效與互動元件會即時反映於此；SEO、分析、後端框架與效能規範會寫入右欄提示詞。"),
     );
     const nextStage = modal.querySelector(".cp-stage.is-fullpage");
     if (nextStage && prevScroll > 0) nextStage.scrollTop = prevScroll;
@@ -93,7 +113,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
 
     const host = h("section", { class: "live-preview" });
     const draw = () => {
-      const m = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState));
+      const m = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride });
       mount(
         host,
         h(
@@ -112,7 +132,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
             "div",
             { class: "lp-reroll" },
             h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["layout"], "版型") } }, "換版型"),
-            h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格") } }, "換風格"),
+            h("button", { type: "button", class: "lp-chip-btn", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格"); } } }, "換風格"),
             h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "換動效"),
             h("button", { type: "button", class: "lp-chip-btn", on: { click: draw } }, "重播"),
             onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
@@ -131,7 +151,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
               draw();
             },
           }),
-          h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.motion}`),
+          h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.color}`),
         ],
       );
       if (modal.open) renderModalContent();

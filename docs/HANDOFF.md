@@ -100,7 +100,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P6 邏輯修補與結構整理 | 完成（2026-11-27，合併回 `main` `64d6e4d` 並上線） |
 | P7 網頁靈感引擎與即時合成預覽 | 完成（2026-11-27，合併回 `main` `4ab09c8` 並上線） |
 | P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開 | 完成（2026-11-27，合併回 `main` `5069ea6` 並上線） |
-| P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，分支 `p9-ux-styles-palettes`） |
+| P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，合併回 `main` `5afd7f4` 並上線） |
+| P10 預覽點擊摺疊、卡片高度排序對齊、沙盒與匯出完整對應與一鍵解衝突 | 完成（2026-11-27，分支 `p10-sandbox-parity-ux`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -252,6 +253,15 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **互動沙盒彈窗加寬防換行（`css/composite.css`、`js/ui/live-preview.js`）**：加寬 `dialog.preview-modal` 至 `min(1240px, 96vw)`，次標題長文字自動單行省略並附完整 `title`，桌機尺寸下右側膠囊工具列固定單排不折行。
 - **視覺風格擴充（23 → 30）**：`data/web/05-style.js` 新增 `bento-apple`、`linear-obsidian`、`risograph`、`blueprint`、`japanese-zen`、`cyber-hud`、`warm-saas` 共 7 種風格與專屬 specimen／沙盒材質及 CSS 原理片段。
 - **色彩策略具體建議配色（`js/preview/palettes.js`、`js/engine/select.js`、`js/engine/assemble.js`）**：為 10 個色彩策略模組各設計 4 組具體色票組合（共 40 組）直接呈現在色彩策略卡片上；點選後即時預覽條與合成舞台連動套用，提示詞同步附上指定色碼。
+
+## P10 收尾（2026-11-27，分支 `p10-sandbox-parity-ux`）
+
+做了什麼：
+
+- **點擊預覽圖展開／收合與卡片高度排序對齊（`js/ui/catalog.js`、`css/app.css`）**：移除小尺寸 `▾` 摺疊鈕，改為點擊整個 `.card-figure` 預覽圖或卡片標題即可展開／收合細節；色彩卡片配色改為 2×2 等寬格線；所有 `.cards` 網格在繪製後自動量測收合基準高度、由低至高排序並以該列最高高度對齊同列卡片。
+- **高對比模式專用配色與色彩優先序修正（`js/preview/palettes.js`、`js/preview/composite.js`）**：補上 `web.color.high-contrast` 4 組 AAA 級具體色票；修正有選「視覺風格」或「高對比模式」時色彩策略／建議配色被蓋掉的問題（同時開高對比時僅強化邊框與字級對比並保留所選配色色調）。
+- **整頁沙盒與單檔 `.html` 特效完整對應（`js/preview/composite.js`、`css/composite.css`、`js/preview/export-html.js`、`js/ui/live-preview.js`）**：沙盒補齊剩餘版型樣式、`alert-banner`／`breadcrumb`／`command-palette`／`theme-toggle`／`progress-bar`／`toast`／`sticky-cta`／`back-to-top` 等元件及進階動態；匯出的單檔 `.html` 骨架同步內建所選風格紋理與零依賴原生 CSS／JS 動效（`marquee`、`scroll-progress`、`scroll-reveal`、`spring-expand`、`spotlight-border`、`cursor-follower`、`magnetic-button`、`count-up` 等）。
+- **一鍵解衝突／超額／滿組替換（`js/state.js`、`js/ui/recipe.js`、`js/engine/random.js`）**：`rerollCategories` 選填群組減為 1 項避免爆量；達上限時列出現已選清單並提供一鍵替換最早項目；右欄警示區對每筆衝突／矛盾／相依／超過 35 項提供「移除「…」」「補選「…」」「一鍵精簡至 35 項內」按鈕。
 
 ## 已知的小問題
 

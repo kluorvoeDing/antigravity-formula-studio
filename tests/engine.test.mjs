@@ -401,3 +401,73 @@ test("具體建議配色會寫入提示詞與即時合成預覽並於切換策�
   const removed = toggle(web, r, "web.color.analogous").recipe;
   assert.equal(removed.colorPalette, null);
 });
+
+test("高對比模式具備 4 組 AAA 建議配色，且不覆蓋已選色彩策略的色調", () => {
+  const hcList = COLOR_PALETTES["web.color.high-contrast"];
+  assert.ok(Array.isArray(hcList) && hcList.length === 4);
+  for (const p of hcList) {
+    assert.ok(p.tokens?.bg && p.tokens?.fg && p.tokens?.accent);
+    for (const c of p.colors) assert.match(c.hex, /^#[0-9a-fA-F]{6}$/);
+  }
+
+  // 同時啟用視覺風格、暖陽琥珀配色與高對比模式：應保留暖陽琥珀強調色與底色並強化框線，而不鎖死 #0000ee
+  const combo = {
+    ...defaultRecipe(web),
+    picks: {
+      style: ["web.style.bauhaus"],
+      color: ["web.color.analogous", "web.color.high-contrast"],
+      component: ["web.component.alert-banner", "web.component.command-palette"],
+      shape: ["web.shape.generous-whitespace"],
+      typography: ["web.typography.oversized-display"],
+      media: ["web.media.grain-texture"],
+    },
+    colorPalette: "web.color.analogous:amber-sunset",
+  };
+  const m = buildCompositeModel(web, combo, null);
+  assert.equal(m.highContrast, true);
+  assert.equal(m.cssVars["--cp-accent"], "#B45309");
+  assert.equal(m.cssVars["--cp-bg"], "#FFFDF7");
+  assert.deepEqual(m.components, ["alert-banner", "command-palette"]);
+  assert.deepEqual(m.shapeSlugs, ["generous-whitespace"]);
+  assert.deepEqual(m.typeDetails, ["oversized-display"]);
+  assert.deepEqual(m.mediaSlugs, ["grain-texture"]);
+
+  // 若直接選擇高對比專用配色，則採用高對比專用色票
+  const hcDirect = {
+    ...defaultRecipe(web),
+    picks: { color: ["web.color.high-contrast"] },
+    colorPalette: "web.color.high-contrast:hc-black-cyan",
+  };
+  const mHc = buildCompositeModel(web, hcDirect, null);
+  assert.equal(mHc.cssVars["--cp-bg"], "#000000");
+  assert.equal(mHc.cssVars["--cp-accent"], "#00F0FF");
+});
+
+test("buildPrototypeHtml 依配方輸出完整樣式材質與零依賴動態效果", () => {
+  const recipe = {
+    ...defaultRecipe(web),
+    brief: { name: "Kinetic Spec", oneLiner: "測試動效", audience: "", pages: "" },
+    picks: {
+      style: ["web.style.double-bezel"],
+      layout: ["web.layout.bento-grid"],
+      color: ["web.color.dark-toggle"],
+      motion: [
+        "web.motion.expressive",
+        "web.motion.marquee",
+        "web.motion.scroll-progress",
+        "web.motion.scroll-reveal",
+        "web.motion.spring-expand",
+        "web.motion.spotlight-border",
+        "web.motion.cursor-follower",
+      ],
+    },
+  };
+  const html = buildPrototypeHtml(web, recipe, null);
+  assert.ok(!/\.innerHTML|\.outerHTML|insertAdjacentHTML|document\.write\(/.test(html));
+  assert.match(html, /proto-marquee/);
+  assert.match(html, /proto-progress/);
+  assert.match(html, /proto-cursor/);
+  assert.match(html, /spring-box/);
+  assert.match(html, /IntersectionObserver/);
+  assert.match(html, /box-shadow: inset 0 0 0 8px/);
+});

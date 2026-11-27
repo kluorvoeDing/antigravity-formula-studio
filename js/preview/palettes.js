@@ -261,6 +261,32 @@ export const COLOR_PALETTES = {
       tokens: { bg: "#F8F8FF", surface: "#FFFFFF", fg: "#1E1B4B", muted: "#4C4980", accent: "#4338CA" },
     },
   ],
+  "web.color.high-contrast": [
+    {
+      id: "hc-white-cobalt",
+      name: "純白黑字 × 皇家藍",
+      colors: [{ hex: "#FFFFFF", name: "白底", share: 55 }, { hex: "#000000", name: "黑字框", share: 30 }, { hex: "#0033CC", name: "高對比藍", share: 15 }],
+      tokens: { bg: "#FFFFFF", surface: "#FFFFFF", fg: "#000000", muted: "#1F2937", accent: "#0033CC" },
+    },
+    {
+      id: "hc-black-yellow",
+      name: "純黑亮白 × 警示黃",
+      colors: [{ hex: "#000000", name: "黑底", share: 55 }, { hex: "#FFFFFF", name: "白字框", share: 30 }, { hex: "#FFE600", name: "警示黃", share: 15 }],
+      tokens: { bg: "#000000", surface: "#0D0D0D", fg: "#FFFFFF", muted: "#E5E7EB", accent: "#FFE600" },
+    },
+    {
+      id: "hc-black-cyan",
+      name: "純黑亮白 × 螢光青",
+      colors: [{ hex: "#000000", name: "黑底", share: 55 }, { hex: "#FFFFFF", name: "白字框", share: 30 }, { hex: "#00F0FF", name: "螢光青", share: 15 }],
+      tokens: { bg: "#000000", surface: "#0D0D0D", fg: "#FFFFFF", muted: "#E5E7EB", accent: "#00F0FF" },
+    },
+    {
+      id: "hc-cream-crimson",
+      name: "柔白濃墨 × 深緋紅",
+      colors: [{ hex: "#FFFDF5", name: "柔白底", share: 55 }, { hex: "#0A0A0A", name: "濃墨框", share: 30 }, { hex: "#B91C1C", name: "深緋紅", share: 15 }],
+      tokens: { bg: "#FFFDF5", surface: "#FFFFFF", fg: "#0A0A0A", muted: "#262626", accent: "#B91C1C" },
+    },
+  ],
 };
 
 export function getPalettes(moduleId) {

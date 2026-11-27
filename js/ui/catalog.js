@@ -13,7 +13,6 @@ const iconSvg = (...children) =>
   svg("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, children);
 const iconPlus = () => iconSvg(svg("path", { d: "M12 5v14M5 12h14" }));
 const iconCheck = () => iconSvg(svg("path", { d: "M5 12.5l4.5 4.5L19 7.5" }));
-const iconChevron = () => iconSvg(svg("path", { d: "M6 9l6 6 6-6" }));
 const iconApply = () => iconSvg(svg("path", { d: "M5 12h13M13 6l6 6-6 6" }));
 
 async function copyCode(text) {
@@ -69,7 +68,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     mount(button, picked ? iconCheck() : iconPlus(), picked && ordered && h("span", { class: "add-order" }, String(order + 1)));
   }
 
-  function renderCard(state, module, category, group, number) {
+  function renderCard(state, module, category, group, number, origIdx = 0) {
     const pickedList = state.recipe.picks[category.id] ?? [];
     const order = pickedList.indexOf(module.id);
     const picked = order >= 0;
@@ -85,32 +84,26 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     renderAddButton(button, picked, order, Boolean(group.ordered), buttonLabel(state, module, group, category));
 
     let detailsEl = null;
-    let toggleBtn = null;
-    toggleBtn = h(
-      "button",
-      {
-        type: "button",
-        class: "card-toggle",
-        "aria-expanded": String(isOpen),
-        title: isOpen ? "收合細節說明" : "展開細節說明",
-        "aria-label": `${isOpen ? "收合" : "展開"}${module.zh}細節`,
-        on: {
-          click: () => {
-            const nextOpen = !card.classList.contains("is-expanded");
-            if (nextOpen) expandedCards.add(module.id);
-            else {
-              expandedCards.delete(module.id);
-              allExpanded = false;
-            }
-            card.classList.toggle("is-expanded", nextOpen);
-            if (detailsEl) detailsEl.hidden = !nextOpen;
-            toggleBtn.setAttribute("aria-expanded", String(nextOpen));
-            toggleBtn.setAttribute("title", nextOpen ? "收合細節說明" : "展開細節說明");
-          },
-        },
-      },
-      iconChevron(),
-    );
+    let figEl = null;
+    let nameEl = null;
+    const toggleDetails = () => {
+      const nextOpen = !card.classList.contains("is-expanded");
+      if (nextOpen) expandedCards.add(module.id);
+      else {
+        expandedCards.delete(module.id);
+        allExpanded = false;
+      }
+      card.classList.toggle("is-expanded", nextOpen);
+      if (detailsEl) detailsEl.hidden = !nextOpen;
+      if (figEl) figEl.setAttribute("aria-expanded", String(nextOpen));
+      if (nameEl) nameEl.setAttribute("aria-expanded", String(nextOpen));
+    };
+    const onKeyToggle = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleDetails();
+      }
+    };
 
     const palButtons = [];
     const palettePicker = palettes
@@ -222,11 +215,54 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       ),
     );
 
+    figEl = figureSlot
+      ? h(
+          "div",
+          {
+            class: "card-figure",
+            role: "button",
+            tabindex: "0",
+            "aria-expanded": String(isOpen),
+            title: "點擊預覽圖展開或收合細節",
+            on: { click: toggleDetails, keydown: onKeyToggle },
+          },
+          figureSlot,
+          h("span", { class: "card-no" }, number),
+        )
+      : h(
+          "div",
+          {
+            class: "card-figure card-check",
+            role: "button",
+            tabindex: "0",
+            "aria-expanded": String(isOpen),
+            title: "點擊展開或收合細節",
+            on: { click: toggleDetails, keydown: onKeyToggle },
+          },
+          h("span", { class: "card-no" }, number),
+          module.note && h("p", {}, module.note),
+        );
+
+    nameEl = h(
+      "h3",
+      {
+        class: "card-name",
+        role: "button",
+        tabindex: "0",
+        "aria-expanded": String(isOpen),
+        title: "點擊展開或收合細節",
+        on: { click: toggleDetails, keydown: onKeyToggle },
+      },
+      h("span", { class: "zh" }, module.zh),
+      h("span", { class: "en", lang: "en" }, module.en),
+    );
+
     const card = h(
       "article",
       {
         class: ["card", picked && "is-picked", isOpen && "is-expanded", !baseFigure && "has-no-figure"],
         id: `m-${module.id}`,
+        data: { origIdx: String(origIdx) },
         on: {
           mouseenter: () => highlight(module.id),
           mouseleave: () => highlight(null),
@@ -234,23 +270,16 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           focusout: () => highlight(null),
         },
       },
-      figureSlot
-        ? h("div", { class: "card-figure" }, figureSlot, h("span", { class: "card-no" }, number))
-        : h("div", { class: "card-figure card-check" }, h("span", { class: "card-no" }, number), module.note && h("p", {}, module.note)),
+      figEl,
       h(
         "div",
         { class: "card-body" },
-        h(
-          "div",
-          { class: "card-head-row" },
-          h("h3", { class: "card-name" }, h("span", { class: "zh" }, module.zh), h("span", { class: "en", lang: "en" }, module.en)),
-          h("div", { class: "card-quick-acts" }, toggleBtn, button),
-        ),
+        h("div", { class: "card-head-row" }, nameEl, h("div", { class: "card-quick-acts" }, button)),
         palettePicker,
         detailsEl,
       ),
     );
-    cards.set(module.id, { card, button, toggleBtn, detailsEl, figureSlot, palButtons, activePalId: activePal?.id ?? null, lastKey: `${picked}:${order}`, module, group, category });
+    cards.set(module.id, { card, button, figEl, nameEl, detailsEl, figureSlot, palButtons, activePalId: activePal?.id ?? null, lastKey: `${picked}:${order}`, module, group, category });
     return card;
   }
 
@@ -319,7 +348,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           { class: "group" },
           h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), rule, counter),
           modules.length
-            ? h("div", { class: "cards" }, modules.map((m) => renderCard(state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`)))
+            ? h("div", { class: "cards" }, modules.map((m, idx) => renderCard(state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`, idx)))
             : h("p", { class: "empty-filter" }, "目前篩選條件下沒有符合的模組，點選「全部」可顯示全部項目。"),
         );
       }),
@@ -556,9 +585,9 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           h(
             "div",
             { class: "cards" },
-            list.map(({ module }) => {
+            list.map(({ module }, idx) => {
               const group = ix.modules.get(module.id).group;
-              return renderCard(state, module, category, group, `${stepIndex}-${String(category.modules.indexOf(module) + 1).padStart(2, "0")}`);
+              return renderCard(state, module, category, group, `${stepIndex}-${String(category.modules.indexOf(module) + 1).padStart(2, "0")}`, idx);
             }),
           ),
         );
@@ -604,6 +633,44 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     }
   }
 
+  function layoutCardGrids() {
+    for (const grid of el.querySelectorAll(".cards")) {
+      const items = [...grid.querySelectorAll(":scope > .card")];
+      if (!items.length) continue;
+      const heights = new Map();
+      for (const card of items) {
+        card.style.removeProperty("--row-h");
+        const det = card.querySelector(".card-details");
+        const wasHidden = det ? det.hidden : true;
+        if (det) det.hidden = true;
+        heights.set(card, Math.ceil(card.getBoundingClientRect().height));
+        if (det) det.hidden = wasHidden;
+      }
+      if (!grid.dataset.sorted) {
+        items.sort((a, b) => Math.round(heights.get(a) / 8) - Math.round(heights.get(b) / 8) || Number(a.dataset.origIdx) - Number(b.dataset.origIdx));
+        for (const card of items) grid.append(card);
+        grid.dataset.sorted = "1";
+      }
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length);
+      for (let r = 0; r < items.length; r += cols) {
+        const slice = items.slice(r, r + cols);
+        const rowMax = Math.max(...slice.map((c) => heights.get(c)));
+        for (const card of slice) card.style.setProperty("--row-h", `${rowMax}px`);
+      }
+    }
+  }
+
+  let layoutRaf = 0;
+  const scheduleLayout = () => {
+    cancelAnimationFrame(layoutRaf);
+    layoutRaf = requestAnimationFrame(layoutCardGrids);
+  };
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(scheduleLayout).observe(el);
+  } else {
+    window.addEventListener("resize", scheduleLayout);
+  }
+
   function render(state) {
     cards = new Map();
     counters = new Map();
@@ -612,6 +679,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     const view = state.query.trim() ? renderSearch(state) : step.kind === "start" ? renderStart(state) : renderStep(state);
     mount(el, view);
     patch(state);
+    scheduleLayout();
   }
 
   store.subscribe((state, prev) => {
@@ -637,10 +705,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       if (!rec) return;
       rec.card.classList.add("is-expanded");
       if (rec.detailsEl) rec.detailsEl.hidden = false;
-      if (rec.toggleBtn) {
-        rec.toggleBtn.setAttribute("aria-expanded", "true");
-        rec.toggleBtn.setAttribute("title", "收合細節說明");
-      }
+      if (rec.figEl) rec.figEl.setAttribute("aria-expanded", "true");
+      if (rec.nameEl) rec.nameEl.setAttribute("aria-expanded", "true");
     },
   };
 }

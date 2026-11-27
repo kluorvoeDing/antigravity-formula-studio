@@ -1,7 +1,8 @@
 // 使用者操作 → 狀態變更。所有規則都交給 engine 的純函式。
-import { indexDomain, defaultRecipe } from "./engine/domain.js";
+import { indexDomain, defaultRecipe, allPicked, picksInGroup, effectiveMin } from "./engine/domain.js";
 import { toggle, reorder, applyPreset, sanitize } from "./engine/select.js";
 import { randomRecipe, rerollCategories } from "./engine/random.js";
+import { SOFT_LIMIT } from "./engine/check.js";
 import { sanitizeStyle, sanitizeSavedRecipe, importData, decodeShare } from "./persist.js";
 import { findPalette } from "./preview/palettes.js";
 
@@ -26,7 +27,19 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       }
       if (result.reason === "max") {
         const { category, group } = ix.modules.get(moduleId);
-        toast(`「${category.groups.length > 1 ? group.zh : category.zh}」最多選 ${group.max} 個，請先移除一個`);
+        const label = category.groups.length > 1 ? group.zh : category.zh;
+        const currentIds = picksInGroup(ix, recipe, category.id, group.id);
+        const oldestId = currentIds[0];
+        if (oldestId && confirm(`「${label}」最多選 ${group.max} 個（目前已選：${currentIds.map(name).join("、")}）。\n要自動移除最早的「${name(oldestId)}」，改加入「${name(moduleId)}」嗎？`)) {
+          const r1 = toggle(domain, recipe, oldestId);
+          const r2 = toggle(domain, r1.recipe, moduleId, { force: true });
+          if (!r2.reason) {
+            setRecipe(r2.recipe);
+            toast(`已將「${name(oldestId)}」替換為「${name(moduleId)}」`);
+          }
+        } else {
+          toast(`「${label}」最多選 ${group.max} 個（已選：${currentIds.map(name).join("、")}）`);
+        }
         return;
       }
       if (result.reason === "unknown") return;
@@ -124,6 +137,39 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       const next = rerollCategories(domain, state.recipe, categoryIds, Math.random, 40, currentStyle(state));
       store.set({ recipe: next, manualText: null, rev: bump() });
       toast(`已換一組${label}靈感`);
+    },
+
+    trimToLimit(limit = SOFT_LIMIT) {
+      let recipe = store.get().recipe;
+      const before = allPicked(recipe).filter((id) => ix.modules.has(id)).length;
+      if (before <= limit) return 0;
+      const priority = ["quality", "anti-slop", "media", "component", "shape", "typography", "motion", "section"];
+      let removed = 0;
+      for (const catId of priority) {
+        const cat = ix.categories.get(catId);
+        if (!cat) continue;
+        // 優先移除該類最後加入的選填項目，且保留各分組下限
+        const current = [...(recipe.picks[catId] ?? [])].reverse();
+        for (const modId of current) {
+          if (allPicked(recipe).filter((id) => ix.modules.has(id)).length <= limit) break;
+          const entry = ix.modules.get(modId);
+          if (!entry || entry.group.mode === "one") continue;
+          const countInGroup = picksInGroup(ix, recipe, catId, entry.group.id).length;
+          const min = effectiveMin(entry.group, recipe);
+          if (countInGroup <= min) continue;
+          recipe = toggle(domain, recipe, modId).recipe;
+          removed += 1;
+        }
+        if (allPicked(recipe).filter((id) => ix.modules.has(id)).length <= limit) break;
+      }
+      if (removed > 0) {
+        setRecipe(recipe);
+        const after = allPicked(recipe).filter((id) => ix.modules.has(id)).length;
+        toast(`已精簡移除 ${removed} 個選填模組，目前共 ${after} 個（符合 ${limit} 項內建議）`);
+      } else {
+        toast("目前僅剩必要模組，可自行從右側「已選清單」移除區塊");
+      }
+      return removed;
     },
 
     saveBookmark(bmName) {

@@ -58,6 +58,17 @@ export function allPicked(recipe) {
   return Object.values(recipe.picks).flat();
 }
 
+/** 依配方目前選中的模組計算該分組的實際下限（支援 group.minByPick）。 */
+export function effectiveMin(group, recipe) {
+  if (!group.minByPick || !recipe) return group.min;
+  const picked = new Set(allPicked(recipe));
+  let best = null;
+  for (const [id, min] of Object.entries(group.minByPick)) {
+    if (picked.has(id) && (best === null || min < best)) best = min;
+  }
+  return best ?? group.min;
+}
+
 export function isPicked(recipe, moduleId) {
   return allPicked(recipe).includes(moduleId);
 }

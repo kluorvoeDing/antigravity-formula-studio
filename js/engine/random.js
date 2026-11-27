@@ -1,5 +1,5 @@
 // 靈感骰子：隨機產生一份符合選擇規則、沒有衝突的配方。純函式，亂數來源可注入以便測試。
-import { indexDomain, defaultRecipe, picksInGroup } from "./domain.js";
+import { indexDomain, defaultRecipe, picksInGroup, effectiveMin } from "./domain.js";
 import { toggle } from "./select.js";
 import { check } from "./check.js";
 
@@ -16,9 +16,10 @@ export function shuffle(list, rng = Math.random) {
 const between = (lo, hi, rng) => (hi <= lo ? lo : lo + Math.floor(rng() * (hi - lo + 1)));
 
 /** 每組要選幾個：必選組照下限；有序組（頁面區塊）4 到 8 個；其他複選組最多 3 個。 */
-function target(group, rng) {
-  if (group.mode === "one") return group.min > 0 || rng() < 0.75 ? 1 : 0;
-  const lo = Math.max(group.min ?? 0, group.ordered ? 4 : 0);
+function target(group, recipe, rng) {
+  const min = effectiveMin(group, recipe);
+  if (group.mode === "one") return min > 0 || rng() < 0.75 ? 1 : 0;
+  const lo = Math.max(min ?? 0, group.ordered ? Math.min(4, min >= 3 ? 4 : min + 1) : 0);
   const hi = Math.max(lo, Math.min(group.max, group.ordered ? 8 : 3));
   return between(lo, hi, rng);
 }
@@ -28,7 +29,7 @@ function roll(domain, base, rng) {
   let recipe = { ...defaultRecipe(domain), brief: base.brief, styleId: base.styleId, onUnclear: base.onUnclear };
   for (const category of domain.categories) {
     for (const group of category.groups) {
-      const want = target(group, rng);
+      const want = target(group, recipe, rng);
       const pool = shuffle(
         category.modules.filter((m) => ix.modules.get(m.id).group.id === group.id),
         rng,

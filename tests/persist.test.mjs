@@ -10,7 +10,7 @@ test("sanitizeStyle 只留下合法欄位", () => {
   const style = sanitizeStyle({
     id: "my style<script>",
     name: "  我的風格  ",
-    fonts: { display: "Noto Serif TC", body: 42 },
+    fonts: { display: "Noto Serif TC", body: 42, mono: "  JetBrains Mono  " },
     colors: { bg: "#ffffff", fg: "red", accent: "#12345", pop: "#ABCDEF", evil: "#000000" },
     radius: "x".repeat(500),
     signature: ["一", "", 3, "二", "三", "四", "五", "六", "七"],
@@ -19,7 +19,7 @@ test("sanitizeStyle 只留下合法欄位", () => {
   });
   assert.equal(style.id, "mystylescript");
   assert.equal(style.name, "我的風格");
-  assert.deepEqual(style.fonts, { display: "Noto Serif TC", body: "", mono: "" });
+  assert.deepEqual(style.fonts, { display: "Noto Serif TC", body: "", mono: "JetBrains Mono" });
   assert.deepEqual(style.colors, { bg: "#FFFFFF", pop: "#ABCDEF" });
   assert.equal(style.radius.length, 120);
   assert.deepEqual(style.signature, ["一", "二", "三", "四", "五", "六"]);

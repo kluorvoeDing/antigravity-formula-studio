@@ -12,6 +12,7 @@ export default {
   id: "flow",
   zh: "Flow 影片",
   en: "Flow Video",
+  untitled: "尚未命名的分鏡",
   tagline: "把每個鏡頭組成一段英文提示詞，一次貼一段到 Google Flow 生成片段。",
   limits: { promptEn: [8, 240] },
   brief: {

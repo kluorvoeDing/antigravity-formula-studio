@@ -176,3 +176,59 @@ test("assemble：輸出穩定，且不含 undefined 或空標題", () => {
   assert.equal(a, assemble(domain, structuredClone(r)).text);
   assert.doesNotMatch(a, /undefined|\[object Object\]|##[^\n]*\n\n|##[^\n]*$/);
 });
+
+function pickWith(d, recipe, ...ids) {
+  return ids.reduce((r, id) => toggle(d, r, id).recipe, recipe);
+}
+
+test("effectiveMin 依已選模組動態放寬下限（P6）", async () => {
+  const web = (await import("../data/web/index.js")).default;
+  const base = defaultRecipe(web);
+  const dashOne = pickWith(web, toggle(web, base, "web.site-type.dashboard").recipe, "web.section.hero-split");
+  assert.equal(check(web, dashOne).some((i) => i.categoryId === "section"), false);
+
+  const saasOne = pickWith(web, toggle(web, base, "web.site-type.saas-landing").recipe, "web.section.hero-split");
+  assert.equal(check(web, saasOne).some((i) => i.categoryId === "section" && i.code === "min"), true);
+
+  const hc = toggle(web, toggle(web, base, "web.color.light-only").recipe, "web.color.high-contrast");
+  assert.deepEqual(hc.replaced, []);
+  assert.deepEqual(hc.blocked, []);
+  assert.ok(hc.recipe.picks.color.includes("web.color.light-only"));
+  assert.ok(hc.recipe.picks.color.includes("web.color.high-contrast"));
+});
+
+test("Flow shots 的 omitWhen 與單段 copyLabel（P6）", async () => {
+  const flow = (await import("../data/flow/index.js")).default;
+  const rBase = {
+    ...defaultRecipe(flow),
+    picks: {
+      mode: ["flow.mode.frames-to-video"],
+      shot: ["flow.shot.medium"],
+      camera: ["flow.camera.dolly-in"],
+      look: ["flow.look.cinematic-film", "flow.look.golden-hour"],
+      sound: ["flow.sound.ambient"],
+      avoid: ["flow.avoid.text-overlays"],
+    },
+    brief: {
+      ...defaultRecipe(flow).brief,
+      audience: "A woman in her 30s wearing a navy apron",
+      goal: "A quiet wooden cafe at dawn",
+      content: "She lifts the cup slowly.\nShe looks toward the door.",
+    },
+  };
+  const out = assemble(flow, rBase);
+  const shotsBlock = out.blocks.find((b) => b.sectionId === "shots");
+  const shotLines = shotsBlock.lines.filter((l) => l.copyLabel);
+  assert.equal(shotLines.length, 2);
+  assert.equal(shotLines[0].copyLabel, "複製 Shot 1");
+  assert.equal(shotLines[1].copyLabel, "複製 Shot 2");
+  assert.doesNotMatch(shotLines[0].text, /navy apron|cafe at dawn|35mm film|Golden hour/i);
+  assert.match(shotLines[0].text, /Medium shot.*dollies in.*She lifts the cup slowly\..*Ambient noise/i);
+
+  const negBlock = out.blocks.find((b) => b.sectionId === "negative");
+  assert.equal(negBlock.lines[0].copyLabel, "複製負面提示");
+
+  const t2v = assemble(flow, { ...rBase, picks: { ...rBase.picks, mode: ["flow.mode.text-to-video"] } });
+  const t2vShot = t2v.blocks.find((b) => b.sectionId === "shots").lines.find((l) => l.copyLabel);
+  assert.match(t2vShot.text, /navy apron.*cafe at dawn.*35mm film.*Golden hour/i);
+});

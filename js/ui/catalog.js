@@ -1,7 +1,7 @@
 // 中欄：目前步驟的教學卡，或起點步驟的配方與專案簡述。
 import { h, mount } from "./dom.js";
 import { renderPreview } from "../preview/index.js";
-import { indexDomain, picksInGroup } from "../engine/domain.js";
+import { indexDomain, picksInGroup, effectiveMin } from "../engine/domain.js";
 import { currentStyle } from "../state.js";
 import { STYLE_OVERRIDES } from "../persist.js";
 import { buildIndex, search } from "../search.js";
@@ -9,9 +9,10 @@ import { buildIndex, search } from "../search.js";
 const NEEDS = { files: "需要能建立檔案的 AI", shell: "需要能執行指令的 AI", network: "需要能連網的 AI" };
 const COLOR_LABELS = { bg: "背景", surface: "區塊底", fg: "文字", muted: "次要文字", accent: "強調", pop: "點綴" };
 
-function ruleText(group) {
+function ruleText(group, recipe) {
   if (group.mode === "one") return group.min > 0 ? "必選一個" : "單選，可以不選";
-  const range = group.min > 0 ? `選 ${group.min} 到 ${group.max} 個` : `最多選 ${group.max} 個`;
+  const min = effectiveMin(group, recipe);
+  const range = min > 0 ? `選 ${min} 到 ${group.max} 個` : `最多選 ${group.max} 個`;
   return group.ordered ? `${range}，選取順序就是頁面順序` : range;
 }
 
@@ -114,7 +115,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
               .filter(([key]) => style.colors[key])
               .map(([key, label]) => h("span", {}, h("i", { style: { "--c": style.colors[key] } }), label, h("b", {}, style.colors[key]))),
           ),
-          (style.fonts.display || style.fonts.body) && h("p", {}, `字體：${[style.fonts.display, style.fonts.body].filter(Boolean).join("／")}`),
+          (style.fonts.display || style.fonts.body || style.fonts.mono) &&
+            h("p", {}, `字體：${[style.fonts.display, style.fonts.body, style.fonts.mono].filter(Boolean).join("／")}`),
           style.signature.length > 0 && h("ul", {}, style.signature.map((t) => h("li", {}, t))),
         ),
     );
@@ -131,11 +133,12 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       category.groups.map((group) => {
         const modules = category.modules.filter((m) => (m.group ?? category.groups[0].id) === group.id);
         const counter = h("span", { class: "group-count" });
-        counters.set(`${category.id}/${group.id}`, { el: counter, category, group });
+        const rule = h("span", {}, ruleText(group, state.recipe));
+        counters.set(`${category.id}/${group.id}`, { el: counter, rule, category, group });
         return h(
           "div",
           { class: "group" },
-          h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), h("span", {}, ruleText(group)), counter),
+          h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), rule, counter),
           h("div", { class: "cards" }, modules.map((m) => renderCard(state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`))),
         );
       }),
@@ -291,11 +294,14 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       const label = buttonLabel(state, module, group, category);
       if (button.textContent !== label) button.textContent = label;
     }
-    for (const { el: counter, category, group } of counters.values()) {
+    for (const { el: counter, rule, category, group } of counters.values()) {
       const n = picksInGroup(ix, state.recipe, category.id, group.id).length;
+      const min = effectiveMin(group, state.recipe);
+      const nextRule = ruleText(group, state.recipe);
+      if (rule && rule.textContent !== nextRule) rule.textContent = nextRule;
       const text = group.mode === "one" ? (n ? "已選" : "未選") : `已選 ${n} 個`;
       if (counter.textContent !== text) counter.textContent = text;
-      counter.classList.toggle("is-short", n < group.min);
+      counter.classList.toggle("is-short", n < min);
     }
   }
 

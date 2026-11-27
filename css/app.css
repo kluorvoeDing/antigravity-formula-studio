@@ -166,6 +166,8 @@ button:disabled { opacity: 0.3; cursor: default; }
 .recipe-name span { display: block; font-weight: 400; font-size: 13px; color: var(--soft); }
 .empty { color: var(--soft); font-size: 14px; }
 .picked { display: flex; flex-direction: column; gap: 8px; max-height: 30vh; overflow-y: auto; flex: none; padding-right: 4px; }
+.picked.is-expanded { max-height: 54vh; }
+.picked-toggle { align-self: flex-start; margin-top: -6px; }
 .picked-group p { font-size: 12px; font-weight: 900; margin-bottom: 2px; }
 .picked-group ol { display: flex; flex-direction: column; gap: 2px; }
 .picked-group li { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--hue); border-radius: 7px; padding: 2px 4px 2px 10px; font-weight: 700; font-size: 14px; }
@@ -194,6 +196,9 @@ button:disabled { opacity: 0.3; cursor: default; }
 .prompt-line.is-hot { background: var(--hue); color: var(--on-hue); }
 .prompt-line.is-linked { cursor: pointer; }
 .prompt-line.is-linked:hover:not(.is-hot) { box-shadow: inset 3px 0 0 var(--hue); }
+.prompt-line.has-copy { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-inline: 0; margin-block: 4px 8px; background: var(--panel); border-radius: 8px; }
+.copy-piece { align-self: flex-end; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--ink); color: var(--paper); }
+.copy-piece:hover { background: var(--hue); color: var(--on-hue); box-shadow: inset 0 0 0 1.5px var(--on-hue); }
 .prompt-foot { display: flex; justify-content: space-between; gap: 12px; }
 
 /* 快顯訊息與對話框 */
@@ -203,10 +208,12 @@ dialog.style-editor { width: min(680px, 94vw); max-height: 90vh; border: var(--l
 dialog::backdrop { background: rgb(22 22 22 / 0.55); }
 .style-editor h2 { font-size: 26px; font-weight: 900; margin-bottom: 4px; }
 .style-editor .form { margin-top: 18px; }
+.style-editor .field input[type="text"] { margin-top: auto; }
 .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; margin-top: 6px; }
 .color-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; font-size: 14px; }
 .color-field > label:first-child { font-weight: 700; grid-column: 1 / -1; }
 .color-field input[type="color"] { width: 100%; height: 34px; padding: 0; border: var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.color-field.is-off input[type="color"] { opacity: 0.25; cursor: not-allowed; }
 .color-use { display: flex; align-items: center; gap: 4px; font-weight: 500; font-size: 13px; }
 .override-row { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .override-row .choice span { color: var(--ink); font-weight: 500; }

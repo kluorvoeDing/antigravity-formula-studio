@@ -6,6 +6,7 @@ export default {
   groups: [
     { id: "scheme", zh: "色彩策略", mode: "one", min: 0, max: 1 },
     { id: "mode", zh: "深淺色", mode: "one", min: 0, max: 1 },
+    { id: "contrast", zh: "高對比輔助", mode: "one", min: 0, max: 1 },
   ],
   modules: [
     {
@@ -215,7 +216,7 @@ export default {
       avoid: ["只是想讓頁面看起來更銳利，並非為了無障礙", "大量資訊靠半透明疊色或漸層區分，短期內無法改寫"],
       prompt: "在預設外觀之外提供高對比外觀：系統要求提高對比（prefers-contrast: more）時自動套用，內文對比提高到 7:1 以上，邊框與分隔線加粗到至少 2px，鍵盤焦點框清楚可見；系統啟用強制色彩（forced-colors: active）時，不靠背景圖或陰影傳達資訊。預設外觀的文字對比達 4.5:1。",
       accept: "開啟系統的提高對比設定後，內文對比達 7:1，且每個可聚焦元素都有可見的焦點框。",
-      group: "mode",
+      group: "contrast",
       tags: ["無障礙", "進階", "樣式"],
       related: ["web.color.dark-only", "web.quality.a11y-basics"],
       preview: { kind: "palette", colors: [{ hex: "#000000", name: "黑底", share: 45 }, { hex: "#ffffff", name: "白字", share: 35 }, { hex: "#ffff00", name: "連結", share: 12 }, { hex: "#00ffff", name: "焦點框", share: 8 }] },

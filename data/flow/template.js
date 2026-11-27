@@ -33,13 +33,20 @@ export default {
           lead: ["audience"],
           fields: ["goal"],
           categories: ["look", "sound"],
+          omitWhen: [
+            {
+              whenAny: ["flow.mode.frames-to-video", "flow.mode.first-last-frames", "flow.mode.extend"],
+              omit: ["lead", "fields"],
+              omitCategories: ["look"],
+            },
+          ],
         },
       ],
     },
     {
       id: "negative",
       title: "Negative prompt",
-      parts: [{ kind: "merged", label: "Exclude", categories: ["avoid"] }],
+      parts: [{ kind: "merged", label: "Exclude", categories: ["avoid"], copyLabel: "複製負面提示" }],
     },
     {
       id: "extra",

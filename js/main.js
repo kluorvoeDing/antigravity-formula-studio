@@ -28,11 +28,28 @@ const domainId = registry[hashDomain(location.hash)] ? hashDomain(location.hash)
 const domain = (await registry[domainId]()).default;
 document.body.dataset.domain = domain.id;
 
+const confirmLeaveManual = () =>
+  store.get().manualText === null ||
+  window.confirm("你正在手動編輯提示詞，切換主題會遺失未儲存的手動修改。要繼續切換嗎？");
+
 mount(
   document.getElementById("domains"),
   TOPICS.map((topic) =>
     registry[topic.id]
-      ? h("a", { href: `#${topic.id}/start`, class: topic.id === domain.id && "is-current", "aria-current": topic.id === domain.id && "page" }, topic.zh)
+      ? h(
+          "a",
+          {
+            href: `#${topic.id}/start`,
+            class: topic.id === domain.id && "is-current",
+            "aria-current": topic.id === domain.id && "page",
+            on: {
+              click: (event) => {
+                if (topic.id !== domain.id && !confirmLeaveManual()) event.preventDefault();
+              },
+            },
+          },
+          topic.zh,
+        )
       : h("span", { class: "is-soon" }, topic.zh, h("small", {}, "即將加入")),
   ),
 );
@@ -117,6 +134,10 @@ if (params.has("r")) {
 function followHash() {
   const target = hashDomain(location.hash);
   if (target && target !== domain.id && registry[target]) {
+    if (!confirmLeaveManual()) {
+      history.replaceState(null, "", `#${domain.id}/${store.get().stepId}`);
+      return;
+    }
     clearTimeout(saveTimer);
     writeStorage(STORAGE_KEY, snapshot(store.get(), builtinStyles));
     location.reload();

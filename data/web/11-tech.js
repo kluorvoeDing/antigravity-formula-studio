@@ -170,7 +170,7 @@ export default {
       group: "styling",
       tags: ["樣式", "框架", "進階"],
       related: ["web.tech.plain-css", "web.tech.react-vite"],
-      requires: [{ anyOf: ["web.tech.react-vite", "web.tech.nextjs", "web.tech.astro", "web.tech.sveltekit", "web.tech.vue-vite"], why: "類別名稱要在建置時改寫，需要有建置步驟的交付形式。" }],
+      requires: [{ anyOf: ["web.tech.react-vite", "web.tech.nextjs", "web.tech.astro", "web.tech.vue-vite"], why: "類別名稱要在建置時改寫，需要有建置步驟的交付形式。" }],
       preview: { kind: "tree", lines: ["components/", "  ├ Card.tsx", "  └ Card.module.css", "", "import s from './Card.module.css'", "<div className={s.card}>"] },
     },
     {

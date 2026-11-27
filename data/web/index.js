@@ -19,6 +19,7 @@ export default {
   id: "web",
   zh: "網頁生成",
   en: "Web",
+  untitled: "尚未命名的網站",
   tagline: "組出一份完整的網站規格，貼給任何 AI 都能做出整站。",
   personalStyle: true,
   brief: {

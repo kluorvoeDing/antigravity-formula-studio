@@ -49,7 +49,7 @@ export default {
       what: "上傳人物、道具或場景的參考圖或影片，在提示詞裡用 @ 點名它們，組合成一個片段。",
       when: ["同一角色要在多個鏡頭裡保持外貌一致", "想把人物、道具、場景三種素材合進同一個畫面"],
       avoid: ["沒有任何參考素材，只有文字構想", "需要精準控制第一個畫面長什麼樣子"],
-      prompt: "在 Video 選 Ingredients，上傳參考圖或影片，提示詞中用 @ 引用各個素材並說明誰做什麼。使用 Lite 或 Fast 模型時，Ingredients 的片長固定為 8 秒。",
+      prompt: "在 Video 選 Ingredients，上傳參考圖或影片，提示詞中用 @ 引用各個素材並說明誰做什麼。使用 Veo 3.1 Lite 時，Ingredients 的片長固定為 8 秒。",
       note: "素材的外貌已由參考圖決定，提示詞不必再重複描述。",
       tags: ["影片", "一致性", "進階"],
       related: ["flow.mode.frames-to-video", "flow.settings.clip-8s"],

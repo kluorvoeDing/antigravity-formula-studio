@@ -13,6 +13,7 @@ export default {
   id: "video",
   zh: "動態影片",
   en: "Motion Video",
+  untitled: "尚未命名的影片",
   tagline: "組出一支動態影片的完整規格，貼給任何 AI 都能做出可以在瀏覽器播放的成品。",
   brief: {
     title: "描述你的影片",

@@ -43,11 +43,22 @@ function download(filename, text, type = "text/plain;charset=utf-8") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function recipeHeading(brief, domain) {
+  return brief.name?.trim() || brief.oneLiner?.trim() || domain.untitled || "尚未命名";
+}
+
+function safeFileName(brief, domain) {
+  const raw = brief.name?.trim() || brief.oneLiner?.trim() || domain.zh || "配方";
+  return raw.slice(0, 28).replace(/[\\/:*?"<>|]/g, "_") || "配方";
+}
+
 export function mountRecipe(el, store, domain, actions, toast, { openModule, builtinStyles = [], onUpdate = () => {} } = {}) {
   const ix = indexDomain(domain);
   let latest = { output: "", count: 0 };
+  let pickedExpanded = false;
 
   const copyOutput = async () => toast((await copyText(latest.output)) ? "已複製提示詞，可以貼給任何 AI 了" : "複製失敗，請手動選取文字複製");
+  const copyPiece = async (text, label) => toast((await copyText(text)) ? `已${label}，可直接貼上使用` : "複製失敗，請手動選取文字複製");
 
   const fileInput = h("input", {
     type: "file",
@@ -74,7 +85,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
 
   function exportRecipe() {
     const state = store.get();
-    const name = state.recipe.brief.name || "配方";
+    const name = safeFileName(state.recipe.brief, domain);
     download(`${name}.json`, JSON.stringify(exportData(state, builtinStyles), null, 2), "application/json");
     toast("已匯出配方檔，可以在其他瀏覽器用「匯入」還原");
   }
@@ -148,15 +159,30 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
               h("p", { class: "prompt-title" }, `${i === 0 ? "#" : "##"} ${block.title}`),
               block.lines.map((line) => {
                 const ids = line.moduleIds ?? (line.moduleId ? [line.moduleId] : []);
-                const linked = ids.length > 0 && openModule;
+                const linked = ids.length > 0 && openModule && !line.copyLabel;
                 const node = h(
                   "p",
                   {
-                    class: ["prompt-line", line.text.startsWith("### ") && "is-sub", linked && "is-linked"],
+                    class: ["prompt-line", line.text.startsWith("### ") && "is-sub", linked && "is-linked", line.copyLabel && "has-copy"],
                     title: linked ? "點一下前往這個模組" : null,
                     on: linked ? { click: () => window.getSelection()?.isCollapsed !== false && openModule(ids[0]) } : null,
                   },
                   line.text,
+                  line.copyLabel &&
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        class: "copy-piece",
+                        on: {
+                          click: (event) => {
+                            event.stopPropagation();
+                            copyPiece(line.text, line.copyLabel);
+                          },
+                        },
+                      },
+                      line.copyLabel,
+                    ),
                 );
                 for (const id of ids) lines.push({ id, node });
                 return node;
@@ -183,8 +209,33 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
         ),
         fileInput,
       ),
-      h("p", { class: "recipe-name" }, brief.name || "尚未命名的網站", brief.oneLiner && h("span", {}, brief.oneLiner), style && h("span", {}, `個人風格：${style.name}`)),
-      picked.length ? h("ol", { class: "picked" }, picked) : h("p", { class: "empty" }, "還沒有選任何模組。從左邊的步驟開始，或在「起點」套用一個現成配方。"),
+      h(
+        "p",
+        { class: "recipe-name" },
+        recipeHeading(brief, domain),
+        brief.name?.trim() && brief.oneLiner && h("span", {}, brief.oneLiner),
+        style && h("span", {}, `個人風格：${style.name}`),
+      ),
+      picked.length
+        ? [
+            h("ol", { class: ["picked", pickedExpanded && "is-expanded"] }, picked),
+            count > 6 &&
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "text-button picked-toggle",
+                  on: {
+                    click: () => {
+                      pickedExpanded = !pickedExpanded;
+                      render(store.get());
+                    },
+                  },
+                },
+                pickedExpanded ? "收合已選清單" : `展開已選清單（共 ${count} 項）`,
+              ),
+          ]
+        : h("p", { class: "empty" }, "還沒有選任何模組。從左邊的步驟開始，或在「起點」套用一個現成配方。"),
       issues.length > 0 &&
         h(
           "ul",
@@ -227,7 +278,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
           manual
             ? h("button", { type: "button", class: "text-button", on: { click: () => actions.setManual(null) } }, "放棄修改，重新同步")
             : h("button", { type: "button", class: "text-button", on: { click: () => actions.setManual(text) } }, "手動編輯"),
-          h("button", { type: "button", class: "text-button", on: { click: () => download(`${brief.name || "prompt"}.txt`, output) } }, "下載 .txt"),
+          h("button", { type: "button", class: "text-button", on: { click: () => download(`${safeFileName(brief, domain)}.txt`, output) } }, "下載 .txt"),
         ),
       ),
     );

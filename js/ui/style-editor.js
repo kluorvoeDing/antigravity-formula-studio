@@ -41,7 +41,15 @@ export function createStyleEditor(parent, actions) {
       picker.value = value || "#888888";
       const use = h("input", { type: "checkbox", name: `use-${key}`, "aria-label": `使用${label}` });
       use.checked = required || Boolean(base.colors[key]);
-      return h("div", { class: "color-field" }, h("label", { for: `se-color-${key}` }, label), picker, !required && h("label", { class: "color-use" }, use, "使用"));
+      picker.disabled = !use.checked;
+      const field = h("div", { class: ["color-field", !use.checked && "is-off"] }, h("label", { for: `se-color-${key}` }, label), picker, !required && h("label", { class: "color-use" }, use, "使用"));
+      if (!required) {
+        use.addEventListener("change", () => {
+          picker.disabled = !use.checked;
+          field.classList.toggle("is-off", !use.checked);
+        });
+      }
+      return field;
     };
 
     const form = h(
@@ -58,7 +66,7 @@ export function createStyleEditor(parent, actions) {
             const saved = actions.saveStyle({
               id,
               name: data.get("name"),
-              fonts: { display: data.get("display"), body: data.get("body") },
+              fonts: { display: data.get("display"), body: data.get("body"), mono: data.get("mono") },
               colors,
               radius: data.get("radius"),
               spacing: data.get("spacing"),
@@ -77,7 +85,7 @@ export function createStyleEditor(parent, actions) {
         "div",
         { class: "form" },
         text("name", "風格名稱", builtin ? `${style.name}（我的版本）` : base.name, "", "例如：我的工作室風格"),
-        h("span"),
+        text("mono", "等寬字體（選填）", base.fonts.mono, "程式碼、數據或技術標籤使用。", "例如：JetBrains Mono"),
         text("display", "標題字體", base.fonts.display, "寫字體名稱；可加上字重。", "例如：Noto Serif TC 字重 900"),
         text("body", "內文字體", base.fonts.body, "", "例如：Noto Sans TC"),
         h("fieldset", { class: "field is-wide" }, h("legend", {}, "色票"), h("div", { class: "color-grid" }, COLORS.map(color))),

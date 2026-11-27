@@ -1,5 +1,5 @@
 // 配方 → 提示詞。純函式；範本的結構與固定文字都在 data/<domain>/template.js。
-import { indexDomain, orderedPicks } from "./domain.js";
+import { indexDomain, orderedPicks, allPicked } from "./domain.js";
 
 function fill(text, brief) {
   return text.replace(/\{(\w+)\}/g, (_, key) => (brief[key] ?? "").trim());
@@ -94,20 +94,36 @@ function renderPart(part, ctx) {
       const pieces = [lead && (part.quote ? `「${lead}」` : lead), ...entries.map(({ module }) => phrase(module, en))].filter(Boolean);
       if (!pieces.length) return part.missing ? [{ text: `${part.label}${en ? ": " : "："}${part.missing}`, format: part.format ?? "plain" }] : [];
       const text = `${part.label}${en ? ": " : "："}${pieces.join(en ? ", " : "；")}`;
-      return [{ text, format: part.format ?? "plain", moduleIds: entries.map(({ module }) => module.id) }];
+      return [
+        {
+          text,
+          format: part.format ?? "plain",
+          moduleIds: entries.map(({ module }) => module.id),
+          ...(part.copyLabel ? { copyLabel: part.copyLabel } : {}),
+        },
+      ];
     }
     case "shots": {
       // 每個鏡頭一段、可單獨貼上：鏡頭描述＋所有共用模組的短句。
       const raw = (brief[part.field] ?? "").split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, part.max ?? 8);
       const fallback = part.fallback ? (brief[part.fallback] ?? "").trim() : "";
       const shots = raw.length ? raw : fallback ? [fallback] : [part.placeholder];
+      // 條件省略：例如「從首幀開始」或「首尾幀」時，不重述圖片裡已有的角色外貌、場景與風格光線。
+      const pickedSet = new Set(allPicked(recipe));
+      const omittedParts = new Set();
+      const omittedCats = new Set();
+      for (const rule of part.omitWhen ?? []) {
+        if (!rule.whenAny?.some((id) => pickedSet.has(id))) continue;
+        for (const p of rule.omit ?? []) omittedParts.add(p);
+        for (const c of rule.omitCategories ?? []) omittedCats.add(c);
+      }
       // 段落順序：前置模組（景別、運鏡）→ lead 欄位（主體）→ 鏡頭描述（動作）→ fields 欄位（場景）→ 其餘模組（風格、光線、聲音）。
       const sentence = (text) => (/[.!?。！？]$/.test(text) ? text : `${text}.`);
-      const before = picksOf(ctx, part.before ?? []);
-      const after = picksOf(ctx, part.categories ?? []);
+      const before = omittedParts.has("before") ? [] : picksOf(ctx, (part.before ?? []).filter((c) => !omittedCats.has(c)));
+      const after = picksOf(ctx, (part.categories ?? []).filter((c) => !omittedCats.has(c)));
       const briefLines = (keys) => (keys ?? []).map((f) => (brief[f] ?? "").trim()).filter(Boolean).map(sentence);
-      const lead = briefLines(part.lead);
-      const fields = briefLines(part.fields);
+      const lead = omittedParts.has("lead") ? [] : briefLines(part.lead);
+      const fields = omittedParts.has("fields") ? [] : briefLines(part.fields);
       const ids = [...before, ...after].map(({ module }) => module.id);
       return shots.flatMap((shot, i) => {
         const text = [
@@ -119,7 +135,7 @@ function renderPart(part, ctx) {
         ].join(" ");
         return [
           { text: `${part.label} ${i + 1}`, format: "heading" },
-          { text, format: "plain", moduleIds: ids },
+          { text, format: "plain", moduleIds: ids, copyLabel: `複製 ${part.label} ${i + 1}` },
         ];
       });
     }
@@ -201,9 +217,12 @@ export function assemble(domain, recipe, style = null) {
     blocks.push({
       sectionId: section.id,
       title: section.title,
-      lines: formatLines(lines).map(({ text, moduleId, moduleIds }) =>
-        moduleIds?.length ? { text, moduleIds } : moduleId ? { text, moduleId } : { text },
-      ),
+      lines: formatLines(lines).map(({ text, moduleId, moduleIds, copyLabel }) => ({
+        text,
+        ...(moduleId ? { moduleId } : {}),
+        ...(moduleIds?.length ? { moduleIds } : {}),
+        ...(copyLabel ? { copyLabel } : {}),
+      })),
     });
   }
 

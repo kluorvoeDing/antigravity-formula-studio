@@ -1,6 +1,6 @@
 // 配方檢查：必填、下限、衝突、相依、長度，以及所需的 agent 能力。
 import { FACETS } from "../../data/facets.js";
-import { indexDomain, allPicked, picksInGroup } from "./domain.js";
+import { indexDomain, allPicked, picksInGroup, effectiveMin } from "./domain.js";
 
 export const SOFT_LIMIT = 35;
 
@@ -19,12 +19,13 @@ export function check(domain, recipe, style = null) {
     if (overridden.has(category.id)) continue;
     for (const group of category.groups) {
       const count = picksInGroup(ix, recipe, category.id, group.id).length;
-      if (count >= group.min) continue;
+      const min = effectiveMin(group, recipe);
+      if (count >= min) continue;
       const label = category.groups.length > 1 ? `${category.zh}・${group.zh}` : category.zh;
       issues.push({
         level: "todo",
         code: count === 0 ? "required" : "min",
-        msg: count === 0 ? `尚未選擇「${label}」` : `「${label}」至少要選 ${group.min} 個（目前 ${count} 個）`,
+        msg: count === 0 ? `尚未選擇「${label}」` : `「${label}」至少要選 ${min} 個（目前 ${count} 個）`,
         ids: [],
         categoryId: category.id,
         groupId: group.id,

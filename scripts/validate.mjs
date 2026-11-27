@@ -299,6 +299,9 @@ export function validateDomain(domain, { allowEmpty = false } = {}) {
   for (const section of template.sections) {
     for (const part of section.parts) {
       for (const id of partCategories(part)) if (!categoryIds.has(id)) errors.push(`範本 ${section.id}：類別 ${id} 不存在`);
+      for (const rule of part.omitWhen ?? []) {
+        for (const id of rule.whenAny ?? []) if (!ids.has(id)) errors.push(`範本 ${section.id}：omitWhen 指向不存在的 ${id}`);
+      }
     }
   }
   const usedInTemplate = new Set(template.sections.flatMap((s) => s.parts.flatMap(partCategories)));

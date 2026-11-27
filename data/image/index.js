@@ -13,6 +13,7 @@ export default {
   id: "image",
   zh: "圖片生成",
   en: "Image",
+  untitled: "尚未命名的圖片",
   tagline: "組出一份分行標籤的畫面規格，貼給任何能生成圖片的 AI。",
   // 合併成一行的短句，長度比網頁主題短
   limits: { prompt: [8, 90] },

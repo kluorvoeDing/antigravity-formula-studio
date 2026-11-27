@@ -3,7 +3,21 @@ export default {
   zh: "頁面區塊",
   en: "Sections",
   intro: "一個頁面由上到下的橫向段落。選取的順序就是頁面的順序，之後可以在右欄調整。",
-  groups: [{ id: "main", zh: "區塊", mode: "many", min: 3, max: 12, ordered: true }],
+  groups: [
+    {
+      id: "main",
+      zh: "區塊",
+      mode: "many",
+      min: 3,
+      max: 12,
+      ordered: true,
+      minByPick: {
+        "web.site-type.dashboard": 1,
+        "web.site-type.web-tool": 1,
+        "web.site-type.link-in-bio": 1,
+      },
+    },
+  ],
   modules: [
     {
       id: "web.section.navbar-sticky",

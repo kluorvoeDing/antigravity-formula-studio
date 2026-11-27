@@ -63,6 +63,7 @@ export function sanitizeSavedRecipe(input) {
     name,
     savedAt: str(input.savedAt, 40),
     styleId: typeof input.styleId === "string" ? str(input.styleId, 80) : null,
+    colorPalette: typeof input.colorPalette === "string" && /^[a-z0-9._:-]{3,80}$/i.test(input.colorPalette) ? input.colorPalette : null,
     brief,
     picks,
   };

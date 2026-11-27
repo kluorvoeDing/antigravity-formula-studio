@@ -35,7 +35,9 @@ export function toggle(domain, recipe, moduleId, { force = false } = {}) {
   const current = recipe.picks[category.id] ?? [];
 
   if (current.includes(moduleId)) {
-    return { recipe: withPicks(recipe, category.id, current.filter((id) => id !== moduleId)), replaced: [], blocked: [] };
+    const next = withPicks(recipe, category.id, current.filter((id) => id !== moduleId));
+    if (next.colorPalette?.startsWith(`${moduleId}:`)) next.colorPalette = null;
+    return { recipe: next, replaced: [], blocked: [] };
   }
 
   const picked = new Set(allPicked(recipe));
@@ -55,6 +57,9 @@ export function toggle(domain, recipe, moduleId, { force = false } = {}) {
     return { recipe, replaced: [], blocked: [], reason: "max" };
   }
 
+  if (next.colorPalette && replaced.some((id) => next.colorPalette.startsWith(`${id}:`))) {
+    next = { ...next, colorPalette: null };
+  }
   next = withPicks(next, category.id, [...(next.picks[category.id] ?? []), moduleId]);
   return { recipe: next, replaced, blocked: [] };
 }
@@ -100,6 +105,7 @@ export function sanitize(domain, input) {
     if (value) recipe.brief[field] = value;
   }
   recipe.styleId = typeof src.styleId === "string" ? src.styleId.slice(0, 80) : null;
+  recipe.colorPalette = typeof src.colorPalette === "string" && /^[a-z0-9._:-]{3,80}$/i.test(src.colorPalette) ? src.colorPalette : null;
   recipe.onUnclear = src.onUnclear === "ask" ? "ask" : "assume";
 
   const picks = src.picks && typeof src.picks === "object" && !Array.isArray(src.picks) ? src.picks : {};

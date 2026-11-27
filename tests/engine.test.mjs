@@ -9,6 +9,7 @@ import { rerollCategories } from "../js/engine/random.js";
 import { buildCompositeModel } from "../js/preview/composite.js";
 import { buildPrototypeHtml } from "../js/preview/export-html.js";
 import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
+import { COLOR_PALETTES, parseColorPalette } from "../js/preview/palettes.js";
 import web from "../data/web/index.js";
 
 const domain = makeDomain();
@@ -366,4 +367,37 @@ test("SNIPPETS 完整對應真實模組 id 且具備必要欄位", () => {
   assert.equal(getSnippet("web.style.double-bezel")?.lang, "CSS");
   assert.equal(getSnippet("web.motion.spotlight-border")?.lang, "CSS + JS");
   assert.equal(getSnippet("web.not.exist"), null);
+});
+
+test("COLOR_PALETTES 涵蓋全部 10 個色彩策略且每個皆有 4 組有效色票", () => {
+  const colorCat = web.categories.find((c) => c.id === "color");
+  const schemeIds = colorCat.modules.filter((m) => (m.group ?? "scheme") === "scheme").map((m) => m.id);
+  assert.equal(schemeIds.length, 10);
+  for (const id of schemeIds) {
+    const list = COLOR_PALETTES[id];
+    assert.ok(Array.isArray(list) && list.length === 4, `${id} 應有 4 組建議配色`);
+    for (const p of list) {
+      assert.ok(p.id && p.name && p.tokens?.bg && p.tokens?.fg && p.tokens?.accent);
+      assert.ok(Array.isArray(p.colors) && p.colors.length >= 3);
+      for (const c of p.colors) assert.match(c.hex, /^#[0-9a-fA-F]{6}$/);
+    }
+  }
+  assert.equal(parseColorPalette("web.color.analogous:amber-sunset")?.palette.name, "暖陽琥珀（紅／橘／金）");
+  assert.equal(parseColorPalette("invalid"), null);
+});
+
+test("具體建議配色會寫入提示詞與即時合成預覽並於切換策略時清除", () => {
+  let r = defaultRecipe(web);
+  r = { ...r, picks: { ...r.picks, color: ["web.color.analogous"] }, colorPalette: "web.color.analogous:amber-sunset" };
+  const out = assemble(web, r);
+  assert.match(out.text, /暖陽琥珀.*#FFFDF7.*#B45309/);
+  const model = buildCompositeModel(web, r, null);
+  assert.equal(model.cssVars["--cp-accent"], "#B45309");
+  assert.equal(model.cssVars["--cp-bg"], "#FFFDF7");
+
+  // 切換至不同色彩策略或移除策略時，舊的具體配色應自動重設
+  const switched = toggle(web, r, "web.color.duotone", { force: true }).recipe;
+  assert.equal(switched.colorPalette, null);
+  const removed = toggle(web, r, "web.color.analogous").recipe;
+  assert.equal(removed.colorPalette, null);
 });

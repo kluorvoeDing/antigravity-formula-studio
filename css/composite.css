@@ -39,6 +39,10 @@
 .cp-style-glassmorphism .cp-card, .cp-style-glassmorphism .cp-hero, .cp-style-glassmorphism .cp-band { backdrop-filter: blur(8px); }
 .cp-style-dark-tech { background-image: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px); background-size: 18px 18px; }
 .cp-style-bauhaus { background-image: radial-gradient(circle at 92% 14%, #f6c200 0 22px, transparent 23px), linear-gradient(135deg, transparent 90%, #1d4ed8 91%); }
+.cp-style-linear-obsidian { background: radial-gradient(ellipse at 50% 0%, rgb(99 102 241 / 0.14), transparent 55%), var(--cp-bg); }
+.cp-style-risograph { background-image: radial-gradient(circle at 90% 10%, rgb(255 77 109 / 0.16) 0 42px, transparent 43px), radial-gradient(circle at 12% 85%, rgb(0 180 216 / 0.14) 0 46px, transparent 47px); }
+.cp-style-blueprint { background-image: linear-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.12) 1px, transparent 1px); background-size: 20px 20px; }
+.cp-style-cyber-hud { background-image: repeating-linear-gradient(0deg, rgb(6 182 212 / 0.05) 0 1px, transparent 1px 6px); }
 
 .cp-progress { position: sticky; left: 0; top: 0; z-index: 6; height: 3px; width: var(--cp-scroll, 38%); background: var(--cp-accent); flex: none; margin: -4px 0 4px; transition: width 0.1s linear; }
 .cp-default-banner { font-size: 12px; padding: 7px 10px; border-radius: calc(max(var(--cp-radius), 4px) * 0.6); border: 1px dashed var(--cp-accent); background: color-mix(in srgb, var(--cp-accent) 10%, var(--cp-bg)); color: var(--cp-fg); }
@@ -209,26 +213,32 @@
 @keyframes cp-curtain { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
 
 /* 放大預覽 Modal & 收藏管理 Modal */
-dialog.preview-modal { width: min(1020px, 95vw); max-height: 92vh; border: var(--line); border-radius: 18px; padding: 18px 20px; background: var(--paper); color: var(--ink); }
+dialog.preview-modal { width: min(1240px, 96vw); max-height: 92vh; border: var(--line); border-radius: 18px; padding: 18px 22px; background: var(--paper); color: var(--ink); }
 dialog.preview-modal::backdrop { background: rgb(22 22 22 / 0.58); }
-.pm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.pm-head { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.pm-title-wrap { flex: 1 1 200px; min-width: 0; }
 .pm-title-wrap h2 { font-size: 20px; font-weight: 900; }
-.pm-sub { font-size: 12.5px; color: var(--soft); }
-.pm-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-sub { font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-tools { display: flex; flex-wrap: nowrap; gap: 6px; flex: none; }
 .pm-tools .ghost.is-active { background: var(--ink); color: var(--paper); }
-.pm-tools .ghost, .pm-tools .solid { padding: 6px 11px; font-size: 13px; }
+.pm-tools .ghost, .pm-tools .solid { padding: 6px 11px; font-size: 13px; white-space: nowrap; }
 .pm-stage-wrap { padding: 12px; border-radius: 14px; background: var(--panel); border: var(--line); }
+
+@media (max-width: 1020px) {
+  .pm-head { flex-wrap: wrap; }
+  .pm-tools { flex-wrap: wrap; }
+}
 
 dialog.bookmark-dialog { width: min(560px, 94vw); max-height: 85vh; border: var(--line); border-radius: 18px; padding: 22px; background: var(--paper); color: var(--ink); }
 dialog.bookmark-dialog::backdrop { background: rgb(22 22 22 / 0.58); }
 .bm-add { display: flex; gap: 8px; margin: 12px 0 16px; }
-.bm-add input { flex: 1; padding: 8px 12px; border: var(--line); border-radius: var(--radius-field); background: var(--card); }
+.bm-add input, .bm-rename input { flex: 1; min-width: 0; padding: 8px 12px; border: var(--line); border-radius: var(--radius-field); background: var(--card); }
 .bm-list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
 .bm-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: var(--line); border-radius: 12px; background: var(--card); }
 .bm-meta { min-width: 0; }
-.bm-meta strong { display: block; font-size: 14px; }
+.bm-meta strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bm-meta span { font-size: 12px; color: var(--soft); }
-.bm-acts { display: flex; gap: 8px; flex: none; }
+.bm-acts { display: flex; gap: 10px; align-items: center; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .cp-marquee-track, .cp-fx-page-load-stagger .cp-hero, .cp-fx-page-load-stagger .cp-card, .cp-fx-text-reveal .cp-h1, .cp-fx-split-curtain .cp-hero-visual { animation: none !important; }

@@ -81,7 +81,7 @@ export function rerollCategories(domain, base, categoryIds, rng = Math.random, t
     for (const [k, v] of Object.entries(base.picks)) {
       if (!targets.has(k)) picks[k] = v;
     }
-    let recipe = { ...base, picks };
+    let recipe = { ...base, colorPalette: targets.has("color") ? null : (base.colorPalette ?? null), picks };
     for (const category of domain.categories) {
       if (!targets.has(category.id)) continue;
       for (const group of category.groups) {

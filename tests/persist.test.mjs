@@ -143,3 +143,26 @@ test("snapshot、restore 與 importData 保留跨主題收藏靈感夾", () => {
   assert.equal(imported.savedRecipes.length, 2);
   assert.deepEqual(imported.savedRecipes.map((s) => s.id).sort(), ["bm_new", "bm_test"]);
 });
+
+test("sanitizeSavedRecipe 保留合法 colorPalette 並過濾不合法格式", () => {
+  const ok = sanitizeSavedRecipe({
+    id: "bm_pal",
+    domainId: "web",
+    name: "配色收藏",
+    savedAt: "2026-11-27",
+    styleId: null,
+    colorPalette: "web.color.analogous:amber-sunset",
+    brief: {},
+    picks: { color: ["web.color.analogous"] },
+  });
+  assert.equal(ok.colorPalette, "web.color.analogous:amber-sunset");
+
+  const bad = sanitizeSavedRecipe({
+    id: "bm_bad",
+    domainId: "web",
+    name: "惡意格式",
+    colorPalette: "<script>alert(1)</script>",
+    picks: {},
+  });
+  assert.equal(bad.colorPalette, null);
+});

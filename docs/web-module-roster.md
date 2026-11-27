@@ -1,6 +1,6 @@
 # 網頁主題模組清單
 
-目標 255 個模組（P3 原 240 個；P7 擴充版型 +4、視覺風格 +5、動態效果 +6）。✅ 表示已寫進資料檔。
+目標 262 個模組（P3 原 240 個；P7 擴充版型 +4、視覺風格 +5、動態效果 +6；P9 擴充視覺風格 +7）。✅ 表示已寫進資料檔。
 `id` 的完整形式是 `web.<類別>.<slug>`。中英名稱是建議，撰寫時若發現更通行的說法可以調整，但 `slug` 定了就不要改。
 寫法見 `docs/AUTHORING.md`，流程見 `docs/HANDOFF.md` 的「P3」。
 
@@ -127,7 +127,7 @@
 ✅ copy-button 複製按鈕 / Copy-to-Clipboard Button
 ✅ theme-toggle 主題切換鈕 / Theme Toggle
 
-## 05 style 視覺風格（單選，23）
+## 05 style 視覺風格（單選，30）
 
 ✅ swiss-minimal 瑞士極簡 / Swiss Minimalism
 ✅ neo-brutalism 新粗獷主義 / Neo-Brutalism
@@ -152,6 +152,13 @@
 ✅ paper-ink 溫潤紙本筆記 / Warm Paper & Ink
 ✅ kinetic-poster 高反差海報排版 / High-Contrast Poster
 ✅ aurora-mesh 微光極光氛圍 / Soft Aurora Mesh
+✅ bento-apple 果味極簡精工 / Cupertino Clean
+✅ linear-obsidian 黑曜石微光 / Obsidian Precision
+✅ risograph 孔版疊印風 / Risograph Print
+✅ blueprint 工程藍圖風 / Technical Blueprint
+✅ japanese-zen 日式留白 / Japanese Ma
+✅ cyber-hud 科幻儀表 HUD / Sci-Fi Telemetry HUD
+✅ warm-saas 暖調現代產品風 / Warm Modern SaaS
 
 ## 06 typography 字體排印（14）
 

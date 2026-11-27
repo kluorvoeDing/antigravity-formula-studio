@@ -71,11 +71,12 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
   document.body.append(bmDialog);
 
   function openBookmarks() {
+    let editingId = null;
     const drawBm = () => {
       const state = store.get();
       const all = state.savedRecipes ?? [];
       const inDomain = all.filter((b) => b.domainId === domain.id);
-      const inp = h("input", { type: "text", placeholder: "輸入收藏名稱（選填，預設使用專案名）", maxlength: "50" });
+      const inp = h("input", { type: "text", placeholder: "輸入收藏名稱（選填，預設依版型與風格命名）", maxlength: "50" });
       mount(
         bmDialog,
         h("div", { class: "pm-head" }, h("h2", { id: "bm-title" }, `靈感收藏（${inDomain.length}）`), h("button", { type: "button", class: "ghost", on: { click: () => bmDialog.close() } }, "關閉")),
@@ -98,8 +99,33 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
           ? h(
               "div",
               { class: "bm-list" },
-              inDomain.map((item) =>
-                h(
+              inDomain.map((item) => {
+                if (editingId === item.id) {
+                  const rInput = h("input", { type: "text", value: item.name, maxlength: "50", "aria-label": "編輯收藏名稱" });
+                  setTimeout(() => rInput.focus(), 0);
+                  return h(
+                    "form",
+                    {
+                      class: "bm-item bm-rename",
+                      on: {
+                        submit: (e) => {
+                          e.preventDefault();
+                          actions.renameBookmark(item.id, rInput.value);
+                          editingId = null;
+                          drawBm();
+                        },
+                      },
+                    },
+                    rInput,
+                    h(
+                      "div",
+                      { class: "bm-acts" },
+                      h("button", { type: "submit", class: "solid" }, "儲存"),
+                      h("button", { type: "button", class: "text-button", on: { click: () => { editingId = null; drawBm(); } } }, "取消"),
+                    ),
+                  );
+                }
+                return h(
                   "div",
                   { class: "bm-item" },
                   h("div", { class: "bm-meta" }, h("strong", {}, item.name), h("span", {}, `${Object.values(item.picks).flat().length} 個模組 · ${item.savedAt || "本機收藏"}`)),
@@ -107,10 +133,11 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
                     "div",
                     { class: "bm-acts" },
                     h("button", { type: "button", class: "solid", on: { click: () => { actions.loadBookmark(item.id); bmDialog.close(); } } }, "套用"),
+                    h("button", { type: "button", class: "text-button", on: { click: () => { editingId = item.id; drawBm(); } } }, "改名"),
                     h("button", { type: "button", class: "text-button", on: { click: () => { actions.deleteBookmark(item.id); drawBm(); } } }, "刪除"),
                   ),
-                ),
-              ),
+                );
+              }),
             )
           : h("p", { class: "empty" }, `目前在「${domain.zh}」還沒有收藏。遇到喜歡的版型、風格或動效組合時，可隨時存下來比較。`),
       );

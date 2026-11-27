@@ -48,7 +48,7 @@ UPDATE_GOLDEN=1 node --test "tests/*.test.mjs"   # 模組或範本改動後更�
 ## Git 與部署
 
 - `redesign` 已於 2026-11-16 合併回 `main`（快轉），兩者一致。之後直接在 `main` 開新分支工作即可。舊版保留在標籤 `v2.5`。
-- **正式站目前跑的是 `main` 的內容**（2026-11-27 部署，對應 commit `4ab09c8`：P7 網頁靈感引擎、即時合成預覽與收藏夾）：<https://antigravity-formula-studio.vercel.app>
+- **正式站目前跑的是 `main` 的內容**（2026-11-27 部署，對應 commit `5069ea6`：P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開）：<https://antigravity-formula-studio.vercel.app>
 - GitHub **沒有**連動 Vercel。上線靠 CLI：`vercel deploy --prod --yes`。預覽部署（不加 `--prod`）需要登入 Vercel 才看得到。
 - **每次部署到正式站、合併到 `main` 之前，都要先取得使用者明確同意。** 權限機制也會擋下未經同意的正式部署。
 - 退回舊版：`git checkout v2.5` 後 `vercel deploy --prod`，或在 Vercel 後台把上一個正式部署重新 promote。
@@ -99,7 +99,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P5 其他三個主題 | 種子版完成（2026-11-17）：影片 54、圖片 49、Flow 43 個模組 |
 | P6 邏輯修補與結構整理 | 完成（2026-11-27，合併回 `main` `64d6e4d` 並上線） |
 | P7 網頁靈感引擎與即時合成預覽 | 完成（2026-11-27，合併回 `main` `4ab09c8` 並上線） |
-| P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開 | 完成（2026-11-27，分支 `p8-sandbox-snippets`） |
+| P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開 | 完成（2026-11-27，合併回 `main` `5069ea6` 並上線） |
+| P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，分支 `p9-ux-styles-palettes`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -241,6 +242,16 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **整頁積木互動沙盒（`js/preview/composite.js`、`js/ui/live-preview.js`、`css/composite.css`）**：`buildCompositeModel` 回傳使用者選定的有序 `sections`，全螢幕「整頁積木互動沙盒」嚴格依照「步驟 3 區塊」順序完整渲染 38 個 `web.section.*` 模組，支援卡片右上角 `↑`／`↓`／`×` 即時排序移除並連動右欄提示詞，且支援真實點擊互動（定價月繳／年繳切換、FAQ 摺疊、Tabs 滑動指示、Mega Menu 與捲動進度條）。
 - **單檔 HTML 骨架原型匯出（`js/preview/export-html.js`、`js/ui/recipe.js`）**：提供純函式 `buildPrototypeHtml()`，依設計變數與選定區塊順序產生可雙擊瀏覽的零相依 `.html` 骨架原型（含嚴格 HTML 跳脫與內嵌互動腳本），可從即時預覽欄「下載 HTML」或放大沙盒「下載 HTML 骨架」觸發下載。
 - **模組關鍵 CSS／HTML 技術原理（`js/preview/snippets.js`、`js/ui/catalog.js`、`css/app.css`）**：為版型、視覺風格、動態效果與重點區塊共 38 個核心模組提供原生 `<details class="code-peek">` 技術片段展開與一鍵「複製片段」按鈕，並嚴格保留於 `js/preview/snippets.js` 以符合 `data/` 零標籤規範。
+
+## P9 收尾（2026-11-27，分支 `p9-ux-styles-palettes`）
+
+做了什麼：
+
+- **靈感收藏可編輯名稱（`js/state.js`、`js/ui/recipe.js`、`css/composite.css`）**：新增 `renameBookmark()`，於靈感收藏清單每筆項目提供「改名」按鈕進行原地更名；未指定名稱收藏時亦自動依版型與風格名稱組合命名，並保留具體配色選擇（`colorPalette`）。
+- **按鈕圖示化與可摺疊卡片（`js/ui/catalog.js`、`js/main.js`、`css/app.css`）**：卡片「加入／已加入／第 N 個」與起點「套用配方」按鈕改為輕巧 SVG 圖示；模組卡片預設收合細節（僅顯示預覽、中英文名、展開箭頭與加入圖示），提供「展開全部細節／收合全部細節」全區切換，並於搜尋跳轉時自動展開對應卡片。
+- **互動沙盒彈窗加寬防換行（`css/composite.css`、`js/ui/live-preview.js`）**：加寬 `dialog.preview-modal` 至 `min(1240px, 96vw)`，次標題長文字自動單行省略並附完整 `title`，桌機尺寸下右側膠囊工具列固定單排不折行。
+- **視覺風格擴充（23 → 30）**：`data/web/05-style.js` 新增 `bento-apple`、`linear-obsidian`、`risograph`、`blueprint`、`japanese-zen`、`cyber-hud`、`warm-saas` 共 7 種風格與專屬 specimen／沙盒材質及 CSS 原理片段。
+- **色彩策略具體建議配色（`js/preview/palettes.js`、`js/engine/select.js`、`js/engine/assemble.js`）**：為 10 個色彩策略模組各設計 4 組具體色票組合（共 40 組）直接呈現在色彩策略卡片上；點選後即時預覽條與合成舞台連動套用，提示詞同步附上指定色碼。
 
 ## 已知的小問題
 

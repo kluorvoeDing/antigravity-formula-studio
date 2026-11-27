@@ -1,6 +1,7 @@
 // 即時合成預覽引擎：把已選的「版型 × 頁面區塊順序 × 風格 × 動效 × 色彩 × 字體 × 個人風格」合成為可互動預覽舞台。
 import { h } from "../ui/dom.js";
 import { indexDomain } from "../engine/domain.js";
+import { parseColorPalette } from "./palettes.js";
 
 const STYLE_TOKENS = {
   "swiss-minimal": { bg: "#ffffff", surface: "#f6f6f4", fg: "#111111", muted: "#5c5c5c", accent: "#e30613", radius: "0px", border: "1px solid #d4d4d0", shadow: "none" },
@@ -26,6 +27,13 @@ const STYLE_TOKENS = {
   "paper-ink": { bg: "#f8f6f1", surface: "#fffefb", fg: "#26231e", muted: "#716a5e", accent: "#c2410c", radius: "8px", border: "1px solid #e4dfd5", shadow: "none" },
   "kinetic-poster": { bg: "#ff9f0a", surface: "#ffffff", fg: "#161616", muted: "#383838", accent: "#161616", radius: "10px", border: "2px solid #161616", shadow: "none" },
   "aurora-mesh": { bg: "#090b12", surface: "#131724", fg: "#f3f5fa", muted: "#94a3b8", accent: "#3b82f6", radius: "14px", border: "1px solid rgba(255,255,255,0.14)", shadow: "0 12px 28px rgba(0,0,0,0.5)" },
+  "bento-apple": { bg: "#f5f5f7", surface: "#ffffff", fg: "#1d1d1f", muted: "#6e6e73", accent: "#0071e3", radius: "20px", border: "1px solid rgba(0,0,0,0.06)", shadow: "0 8px 24px rgba(0,0,0,0.05)" },
+  "linear-obsidian": { bg: "#0b0c10", surface: "#13151c", fg: "#f1f5f9", muted: "#94a3b8", accent: "#6366f1", radius: "14px", border: "1px solid rgba(255,255,255,0.09)", shadow: "inset 0 1px 0 rgba(255,255,255,0.12), 0 12px 28px rgba(0,0,0,0.45)" },
+  risograph: { bg: "#fbf7f0", surface: "#ffffff", fg: "#1d3557", muted: "#457b9d", accent: "#ff4d6d", radius: "6px", border: "2px solid #1d3557", shadow: "4px 4px 0 rgba(255,77,109,0.68)" },
+  blueprint: { bg: "#0b3c74", surface: "#0e4b8f", fg: "#f0f7ff", muted: "#bae6fd", accent: "#38bdf8", radius: "0px", border: "1px solid rgba(255,255,255,0.38)", shadow: "none" },
+  "japanese-zen": { bg: "#f4f1ea", surface: "#faf8f3", fg: "#1c1917", muted: "#57534e", accent: "#b83b2a", radius: "0px", border: "1px solid #d6d3cb", shadow: "none" },
+  "cyber-hud": { bg: "#050a12", surface: "#0a1624", fg: "#e0f7fa", muted: "#67e8f9", accent: "#06b6d4", radius: "2px", border: "1px solid rgba(6,182,212,0.55)", shadow: "0 0 14px rgba(6,182,212,0.16)" },
+  "warm-saas": { bg: "#faf6ef", surface: "#ffffff", fg: "#2b2118", muted: "#736355", accent: "#d95d39", radius: "16px", border: "1px solid #e7ddd0", shadow: "0 6px 18px rgba(43,33,24,0.06)" },
 };
 
 const FONT_MAP = {
@@ -99,10 +107,10 @@ export function buildCompositeModel(domain, recipe, personalStyle = null) {
     tokens = { ...tokens, bg: "#fdf1c7", surface: "#ffffff", fg: "#2d2a32", accent: "#7c3aed" };
   }
 
-  const darkPicked = colorIds.includes("web.color.dark-only") || ["dark-tech", "terminal", "aurora-mesh", "pixel-art", "glassmorphism"].includes(styleSlug);
+  const darkPicked = colorIds.includes("web.color.dark-only") || ["dark-tech", "terminal", "aurora-mesh", "pixel-art", "glassmorphism", "linear-obsidian", "blueprint", "cyber-hud"].includes(styleSlug);
   const lightForced = colorIds.includes("web.color.light-only");
   const colorMode = lightForced ? "light" : darkPicked ? "dark" : "light";
-  if (colorMode === "dark" && !["dark-tech", "terminal", "aurora-mesh", "pixel-art", "glassmorphism"].includes(styleSlug)) {
+  if (colorMode === "dark" && !["dark-tech", "terminal", "aurora-mesh", "pixel-art", "glassmorphism", "linear-obsidian", "blueprint", "cyber-hud"].includes(styleSlug)) {
     tokens = {
       ...tokens,
       bg: "#121318",
@@ -112,6 +120,17 @@ export function buildCompositeModel(domain, recipe, personalStyle = null) {
       accent: "#60a5fa",
       border: "1px solid rgba(255,255,255,0.14)",
     };
+  }
+
+  // 若使用者在「色彩策略」卡片中點選了具體建議配色，套用該組色票
+  const chosenPal = parseColorPalette(recipe.colorPalette);
+  if (chosenPal && colorIds.includes(chosenPal.moduleId)) {
+    const pt = chosenPal.palette.tokens;
+    if (colorMode === "dark" && !pt.bg.startsWith("#0") && !pt.bg.startsWith("#1") && !pt.bg.startsWith("#2")) {
+      tokens = { ...tokens, accent: pt.accent };
+    } else {
+      tokens = { ...tokens, ...pt };
+    }
   }
 
   const highContrast = colorIds.includes("web.color.high-contrast");

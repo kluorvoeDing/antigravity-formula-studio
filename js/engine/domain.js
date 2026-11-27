@@ -41,7 +41,7 @@ export function emptyBrief() {
 }
 
 export function emptyRecipe(domain) {
-  return { v: 1, domain: domain.id, brief: emptyBrief(), picks: {}, styleId: null, onUnclear: "assume" };
+  return { v: 1, domain: domain.id, brief: emptyBrief(), picks: {}, styleId: null, colorPalette: null, onUnclear: "assume" };
 }
 
 /** 新配方：套用各組的預選模組。 */

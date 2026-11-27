@@ -3,6 +3,7 @@ import { indexDomain, defaultRecipe } from "./engine/domain.js";
 import { toggle, reorder, applyPreset, sanitize } from "./engine/select.js";
 import { randomRecipe, rerollCategories } from "./engine/random.js";
 import { sanitizeStyle, sanitizeSavedRecipe, importData, decodeShare } from "./persist.js";
+import { findPalette } from "./preview/palettes.js";
 
 export function createActions(store, domain, { toast, confirm, builtinStyles = [] }) {
   const ix = indexDomain(domain);
@@ -66,6 +67,24 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       setRecipe({ ...recipe, styleId: styles.some((s) => s.id === styleId) ? styleId : null });
     },
 
+    chooseColorPalette(moduleId, paletteId) {
+      const { recipe } = store.get();
+      if (!paletteId) {
+        setRecipe({ ...recipe, colorPalette: null });
+        return;
+      }
+      const pal = findPalette(moduleId, paletteId);
+      if (!pal) return;
+      let next = recipe;
+      if (!(recipe.picks.color ?? []).includes(moduleId)) {
+        const res = toggle(domain, recipe, moduleId, { force: true });
+        if (res.reason) return;
+        next = res.recipe;
+      }
+      setRecipe({ ...next, colorPalette: `${moduleId}:${paletteId}` });
+      toast(`已套用「${name(moduleId)} · ${pal.name}」配色`);
+    },
+
     saveStyle(input) {
       const style = sanitizeStyle(input);
       if (!style) return null;
@@ -107,16 +126,18 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       toast(`已換一組${label}靈感`);
     },
 
-    saveBookmark(name) {
+    saveBookmark(bmName) {
       const state = store.get();
       const r = state.recipe;
-      const fallback = r.brief.name?.trim() || r.brief.oneLiner?.trim() || `${domain.zh}靈感`;
+      const combo = [r.picks.layout?.[0], r.picks.style?.[0]].filter(Boolean).map(name).join(" × ");
+      const fallback = r.brief.name?.trim() || r.brief.oneLiner?.trim() || combo || `${domain.zh}靈感`;
       const entry = sanitizeSavedRecipe({
         id: `bm-${Date.now().toString(36)}`,
         domainId: domain.id,
-        name: (name ?? "").trim() || fallback,
+        name: (bmName ?? "").trim() || fallback,
         savedAt: new Date().toISOString().slice(0, 10),
         styleId: r.styleId,
+        colorPalette: r.colorPalette ?? null,
         brief: r.brief,
         picks: r.picks,
       });
@@ -127,11 +148,23 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       return entry;
     },
 
+    renameBookmark(id, newName) {
+      const clean = String(newName ?? "").trim().slice(0, 50);
+      if (!clean) return false;
+      const state = store.get();
+      const target = (state.savedRecipes ?? []).find((x) => x.id === id);
+      if (!target) return false;
+      const savedRecipes = (state.savedRecipes ?? []).map((x) => (x.id === id ? { ...x, name: clean } : x));
+      store.set({ savedRecipes });
+      toast(`已更新收藏名稱為「${clean}」`);
+      return true;
+    },
+
     loadBookmark(id) {
       const state = store.get();
       const entry = (state.savedRecipes ?? []).find((x) => x.id === id);
       if (!entry || entry.domainId !== domain.id) return false;
-      const { recipe } = sanitize(domain, { brief: entry.brief, picks: entry.picks, styleId: entry.styleId });
+      const { recipe } = sanitize(domain, { brief: entry.brief, picks: entry.picks, styleId: entry.styleId, colorPalette: entry.colorPalette ?? null });
       if (recipe.styleId && !state.styles.some((s) => s.id === recipe.styleId)) recipe.styleId = null;
       store.set({ recipe, manualText: null, rev: bump() });
       toast(`已套用收藏「${entry.name}」`);

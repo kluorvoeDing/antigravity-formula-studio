@@ -253,6 +253,63 @@ export const SNIPPETS = {
   box-shadow: inset 4px 4px 10px #b8bec8, inset -4px -4px 10px #ffffff;
 }`,
   },
+  "web.style.linear-obsidian": {
+    title: "黑曜石微光頂線邊緣",
+    lang: "CSS",
+    summary: "深墨底配極細 1px 微亮頂線 inset box-shadow，模擬高階暗色開發工具的金屬切割反光。",
+    code: `.obsidian-card {
+  background: #13151c;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 12px 28px rgb(0 0 0 / 0.45);
+}`,
+  },
+  "web.style.risograph": {
+    title: "孔版印刷專色微錯位疊印",
+    lang: "CSS",
+    summary: "用雙層高彩無模糊陰影與粗實線，在米白紙底上呈現兩色網版錯位印製的質感。",
+    code: `.riso-card {
+  background: #ffffff;
+  border: 2px solid #1d3557;
+  box-shadow: 4px 4px 0 rgb(255 77 109 / 0.72), -2px -2px 0 rgb(0 180 216 / 0.4);
+}`,
+  },
+  "web.style.blueprint": {
+    title: "工程藍圖方格與座標虛線框",
+    lang: "CSS",
+    summary: "疊加固定間距的半透明座標網格線與 1px 虛線標註框，建立精準製圖系統感。",
+    code: `.blueprint-bg {
+  background-color: #0b3c74;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.bp-frame { border: 1px dashed rgb(255 255 255 / 0.6); }`,
+  },
+  "web.style.japanese-zen": {
+    title: "和紙大留白與單點朱印對比",
+    lang: "CSS",
+    summary: "寬鬆的 padding-block 呼吸空間搭配極細墨線與低飽和朱紅點綴，避免繁複陰影。",
+    code: `.zen-section {
+  background: #f4f1ea; color: #1c1917;
+  padding-block: clamp(56px, 9vw, 120px);
+}
+.zen-seal {
+  display: inline-block; padding: 2px 8px;
+  background: #b83b2a; color: #faf8f3; font-size: 12px;
+}`,
+  },
+  "web.style.cyber-hud": {
+    title: "科幻掃描線與發光遙測細框",
+    lang: "CSS",
+    summary: "repeating-linear-gradient 畫出低對比掃描線，加上外圍微光青色邊框營造儀表感。",
+    code: `.hud-panel {
+  background: repeating-linear-gradient(0deg, rgb(6 182 212 / 0.05) 0 1px, transparent 1px 6px), #0a1624;
+  border: 1px solid rgb(6 182 212 / 0.65);
+  box-shadow: inset 0 0 14px rgb(6 182 212 / 0.18);
+}`,
+  },
 
   // ── 動態效果 (Motion) ──────────────────────────────────────────────
   "web.motion.spotlight-border": {

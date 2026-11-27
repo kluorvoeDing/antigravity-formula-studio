@@ -1,5 +1,6 @@
 // 配方 → 提示詞。純函式；範本的結構與固定文字都在 data/<domain>/template.js。
 import { indexDomain, orderedPicks, allPicked } from "./domain.js";
+import { parseColorPalette } from "../preview/palettes.js";
 
 function fill(text, brief) {
   return text.replace(/\{(\w+)\}/g, (_, key) => (brief[key] ?? "").trim());
@@ -80,7 +81,15 @@ function renderPart(part, ctx) {
       const entries = orderedPicks(ix, recipe, part.category);
       const format = part.format ?? "bullets";
       const english = en && part.lang !== "zh";
-      const lines = entries.map(({ module }) => ({ text: moduleLine(module, part.prefix, english), format, moduleId: module.id }));
+      const chosenPal = part.category === "color" ? parseColorPalette(recipe.colorPalette) : null;
+      const lines = entries.map(({ module }) => {
+        let text = moduleLine(module, part.prefix, english);
+        if (chosenPal && chosenPal.moduleId === module.id && !english) {
+          const swatches = chosenPal.palette.colors.map((c) => `${c.name} ${c.hex.toUpperCase()}`).join("、");
+          text += ` 指定建議配色「${chosenPal.palette.name}」：${swatches}。`;
+        }
+        return { text, format, moduleId: module.id };
+      });
       if (!entries.length && part.missing) {
         const category = ix.categories.get(part.category);
         if (category?.groups.some((g) => g.min > 0)) lines.push({ text: part.missing, format: "bullets" });

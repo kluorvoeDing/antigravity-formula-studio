@@ -95,6 +95,7 @@ function openModule(moduleId) {
   setQuery("");
   if (step) actions.goStep(step.id);
   setTimeout(() => {
+    catalogView.expand(moduleId);
     const card = document.getElementById(`m-${moduleId}`);
     if (!card) return;
     card.scrollIntoView({ block: "center" });
@@ -104,7 +105,7 @@ function openModule(moduleId) {
   }, 0);
 }
 
-mountCatalog(document.getElementById("catalog"), store, domain, actions, {
+const catalogView = mountCatalog(document.getElementById("catalog"), store, domain, actions, {
   highlight: (id) => recipeView.highlight(id),
   editStyle: (style) => styleEditor.open(style),
   openModule,

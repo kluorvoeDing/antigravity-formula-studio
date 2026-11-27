@@ -1,11 +1,20 @@
 // 中欄：目前步驟的教學卡，或起點步驟的配方與專案簡述。
-import { h, mount } from "./dom.js";
+import { h, svg, mount } from "./dom.js";
 import { renderPreview } from "../preview/index.js";
+import { renderPalette } from "../preview/kinds.js";
+import { getPalettes, parseColorPalette } from "../preview/palettes.js";
 import { indexDomain, picksInGroup, effectiveMin } from "../engine/domain.js";
 import { currentStyle } from "../state.js";
 import { STYLE_OVERRIDES } from "../persist.js";
 import { buildIndex, search } from "../search.js";
 import { getSnippet } from "../preview/snippets.js";
+
+const iconSvg = (...children) =>
+  svg("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, children);
+const iconPlus = () => iconSvg(svg("path", { d: "M12 5v14M5 12h14" }));
+const iconCheck = () => iconSvg(svg("path", { d: "M5 12.5l4.5 4.5L19 7.5" }));
+const iconChevron = () => iconSvg(svg("path", { d: "M6 9l6 6 6-6" }));
+const iconApply = () => iconSvg(svg("path", { d: "M5 12h13M13 6l6 6-6 6" }));
 
 async function copyCode(text) {
   try {
@@ -44,26 +53,179 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   let counters = new Map();
   let activeFilter = "all";
   let playAllMotion = false;
+  let allExpanded = false;
+  const expandedCards = new Set();
 
   function buttonLabel(state, module, group, category) {
     const order = (state.recipe.picks[category.id] ?? []).indexOf(module.id);
-    if (order < 0) return "加入配方";
-    return group.ordered ? `已加入，第 ${order + 1} 個` : "已加入";
+    if (order < 0) return `加入配方：${module.zh}`;
+    return group.ordered ? `已加入第 ${order + 1} 個：${module.zh}，點擊移除` : `已加入：${module.zh}，點擊移除`;
+  }
+
+  function renderAddButton(button, picked, order, ordered, label) {
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", picked ? (ordered ? `已加入第 ${order + 1} 個（點擊移除）` : "已加入（點擊移除）") : "加入配方");
+    button.setAttribute("aria-pressed", String(picked));
+    mount(button, picked ? iconCheck() : iconPlus(), picked && ordered && h("span", { class: "add-order" }, String(order + 1)));
   }
 
   function renderCard(state, module, category, group, number) {
-    const picked = (state.recipe.picks[category.id] ?? []).includes(module.id);
-    const figure = renderPreview(module.preview);
+    const pickedList = state.recipe.picks[category.id] ?? [];
+    const order = pickedList.indexOf(module.id);
+    const picked = order >= 0;
+    const isOpen = allExpanded || expandedCards.has(module.id);
+    const chosenPal = parseColorPalette(state.recipe.colorPalette);
+    const activePal = chosenPal?.moduleId === module.id ? chosenPal.palette : null;
+    const baseFigure = activePal ? renderPalette({ colors: activePal.colors }) : renderPreview(module.preview);
+    const figureSlot = baseFigure ? h("div", { class: "card-figure-slot" }, baseFigure) : null;
+    const palettes = category.id === "color" ? getPalettes(module.id) : null;
     const snippet = getSnippet(module.id);
-    const button = h(
+
+    const button = h("button", { class: "add is-icon", type: "button", on: { click: () => actions.toggleModule(module.id) } });
+    renderAddButton(button, picked, order, Boolean(group.ordered), buttonLabel(state, module, group, category));
+
+    let detailsEl = null;
+    let toggleBtn = null;
+    toggleBtn = h(
       "button",
-      { class: "add", type: "button", "aria-pressed": String(picked), on: { click: () => actions.toggleModule(module.id) } },
-      buttonLabel(state, module, group, category),
+      {
+        type: "button",
+        class: "card-toggle",
+        "aria-expanded": String(isOpen),
+        title: isOpen ? "收合細節說明" : "展開細節說明",
+        "aria-label": `${isOpen ? "收合" : "展開"}${module.zh}細節`,
+        on: {
+          click: () => {
+            const nextOpen = !card.classList.contains("is-expanded");
+            if (nextOpen) expandedCards.add(module.id);
+            else {
+              expandedCards.delete(module.id);
+              allExpanded = false;
+            }
+            card.classList.toggle("is-expanded", nextOpen);
+            if (detailsEl) detailsEl.hidden = !nextOpen;
+            toggleBtn.setAttribute("aria-expanded", String(nextOpen));
+            toggleBtn.setAttribute("title", nextOpen ? "收合細節說明" : "展開細節說明");
+          },
+        },
+      },
+      iconChevron(),
     );
+
+    const palButtons = [];
+    const palettePicker = palettes
+      ? h(
+          "div",
+          { class: "palette-picker", role: "group", "aria-label": `${module.zh} 建議配色` },
+          palettes.map((pal) => {
+            const btn = h(
+              "button",
+              {
+                type: "button",
+                class: ["pal-chip", activePal?.id === pal.id && "is-on"],
+                "aria-pressed": String(activePal?.id === pal.id),
+                title: `${pal.name}：${pal.colors.map((c) => c.hex.toUpperCase()).join(" ")}`,
+                on: {
+                  click: () => actions.chooseColorPalette(module.id, activePal?.id === pal.id ? null : pal.id),
+                },
+              },
+              h("span", { class: "pal-dots", "aria-hidden": "true" }, pal.colors.slice(0, 4).map((c) => h("i", { style: { "--c": c.hex } }))),
+              h("span", { class: "pal-name" }, pal.name.split("（")[0]),
+            );
+            palButtons.push({ id: pal.id, btn });
+            return btn;
+          }),
+        )
+      : null;
+
+    detailsEl = h(
+      "div",
+      { class: "card-details", hidden: !isOpen },
+      module.aka?.length > 0 && h("p", { class: "aka" }, "又稱：", module.aka.join("、")),
+      h("p", { class: "what" }, module.what),
+      h(
+        "div",
+        { class: "uses" },
+        h("section", { class: "use" }, h("h4", {}, "何時用"), h("ul", {}, module.when.map((t) => h("li", {}, t)))),
+        h("section", { class: "use" }, h("h4", {}, "何時別用"), h("ul", {}, module.avoid.map((t) => h("li", {}, t)))),
+      ),
+      baseFigure && module.note && h("p", { class: "note" }, module.note),
+      module.related?.length > 0 &&
+        h(
+          "p",
+          { class: "related" },
+          "相關：",
+          module.related
+            .filter((id) => ix.modules.has(id))
+            .map((id) => h("button", { type: "button", on: { click: () => openModule(id) } }, ix.modules.get(id).module.zh)),
+        ),
+      module.needs?.length > 0 && h("p", { class: "needs" }, module.needs.map((n) => h("span", {}, NEEDS[n]))),
+      snippet &&
+        h(
+          "details",
+          { class: "code-peek" },
+          h("summary", { class: "code-peek-sum" }, `查看關鍵技術原理 · ${snippet.title}`),
+          h(
+            "div",
+            { class: "code-peek-body" },
+            h(
+              "div",
+              { class: "code-peek-head" },
+              h("span", { class: "code-peek-lang" }, snippet.lang),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "code-copy-btn",
+                  on: {
+                    click: async (e) => {
+                      const btn = e.currentTarget;
+                      const ok = await copyCode(snippet.code);
+                      if (!ok) return;
+                      btn.textContent = "已複製";
+                      setTimeout(() => {
+                        btn.textContent = "複製片段";
+                      }, 1600);
+                    },
+                  },
+                },
+                "複製片段",
+              ),
+            ),
+            h("p", { class: "code-peek-note" }, snippet.summary),
+            h("pre", { class: "code-peek-pre" }, h("code", {}, snippet.code)),
+          ),
+        ),
+      h(
+        "div",
+        { class: "card-foot" },
+        h(
+          "span",
+          { class: "tags" },
+          module.tags.map((t) =>
+            h(
+              "button",
+              {
+                type: "button",
+                class: ["tag-btn", activeFilter === t && "is-on"],
+                on: {
+                  click: () => {
+                    activeFilter = activeFilter === t ? "all" : t;
+                    render(store.get());
+                  },
+                },
+              },
+              t,
+            ),
+          ),
+        ),
+      ),
+    );
+
     const card = h(
       "article",
       {
-        class: ["card", picked && "is-picked", !figure && "has-no-figure"],
+        class: ["card", picked && "is-picked", isOpen && "is-expanded", !baseFigure && "has-no-figure"],
         id: `m-${module.id}`,
         on: {
           mouseenter: () => highlight(module.id),
@@ -72,96 +234,23 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           focusout: () => highlight(null),
         },
       },
-      figure
-        ? h("div", { class: "card-figure" }, figure, h("span", { class: "card-no" }, number))
+      figureSlot
+        ? h("div", { class: "card-figure" }, figureSlot, h("span", { class: "card-no" }, number))
         : h("div", { class: "card-figure card-check" }, h("span", { class: "card-no" }, number), module.note && h("p", {}, module.note)),
       h(
         "div",
         { class: "card-body" },
-        h("h3", { class: "card-name" }, h("span", { class: "zh" }, module.zh), h("span", { class: "en", lang: "en" }, module.en)),
-        module.aka?.length > 0 && h("p", { class: "aka" }, "又稱：", module.aka.join("、")),
-        h("p", { class: "what" }, module.what),
         h(
           "div",
-          { class: "uses" },
-          h("section", { class: "use" }, h("h4", {}, "何時用"), h("ul", {}, module.when.map((t) => h("li", {}, t)))),
-          h("section", { class: "use" }, h("h4", {}, "何時別用"), h("ul", {}, module.avoid.map((t) => h("li", {}, t)))),
+          { class: "card-head-row" },
+          h("h3", { class: "card-name" }, h("span", { class: "zh" }, module.zh), h("span", { class: "en", lang: "en" }, module.en)),
+          h("div", { class: "card-quick-acts" }, toggleBtn, button),
         ),
-        figure && module.note && h("p", { class: "note" }, module.note),
-        module.related?.length > 0 &&
-          h(
-            "p",
-            { class: "related" },
-            "相關：",
-            module.related
-              .filter((id) => ix.modules.has(id))
-              .map((id) => h("button", { type: "button", on: { click: () => openModule(id) } }, ix.modules.get(id).module.zh)),
-          ),
-        module.needs?.length > 0 && h("p", { class: "needs" }, module.needs.map((n) => h("span", {}, NEEDS[n]))),
-        snippet &&
-          h(
-            "details",
-            { class: "code-peek" },
-            h("summary", { class: "code-peek-sum" }, `查看關鍵技術原理 · ${snippet.title}`),
-            h(
-              "div",
-              { class: "code-peek-body" },
-              h(
-                "div",
-                { class: "code-peek-head" },
-                h("span", { class: "code-peek-lang" }, snippet.lang),
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    class: "code-copy-btn",
-                    on: {
-                      click: async (e) => {
-                        const btn = e.currentTarget;
-                        const ok = await copyCode(snippet.code);
-                        if (!ok) return;
-                        btn.textContent = "已複製";
-                        setTimeout(() => {
-                          btn.textContent = "複製片段";
-                        }, 1600);
-                      },
-                    },
-                  },
-                  "複製片段",
-                ),
-              ),
-              h("p", { class: "code-peek-note" }, snippet.summary),
-              h("pre", { class: "code-peek-pre" }, h("code", {}, snippet.code)),
-            ),
-          ),
-        h(
-          "div",
-          { class: "card-foot" },
-          h(
-            "span",
-            { class: "tags" },
-            module.tags.map((t) =>
-              h(
-                "button",
-                {
-                  type: "button",
-                  class: ["tag-btn", activeFilter === t && "is-on"],
-                  on: {
-                    click: () => {
-                      activeFilter = activeFilter === t ? "all" : t;
-                      render(store.get());
-                    },
-                  },
-                },
-                t,
-              ),
-            ),
-          ),
-          button,
-        ),
+        palettePicker,
+        detailsEl,
       ),
     );
-    cards.set(module.id, { card, button, module, group, category });
+    cards.set(module.id, { card, button, toggleBtn, detailsEl, figureSlot, palButtons, activePalId: activePal?.id ?? null, lastKey: `${picked}:${order}`, module, group, category });
     return card;
   }
 
@@ -298,8 +387,22 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
               { class: "preset" },
               h("h3", {}, preset.zh),
               h("p", {}, preset.what),
-              h("p", { class: "preset-meta" }, `${Object.values(preset.picks).flat().length} 個模組`),
-              h("button", { type: "button", class: "solid", on: { click: () => actions.usePreset(preset.id) } }, "套用這個配方"),
+              h(
+                "div",
+                { class: "preset-foot" },
+                h("p", { class: "preset-meta" }, `${Object.values(preset.picks).flat().length} 個模組`),
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    class: "solid is-icon",
+                    "aria-label": `套用配方：${preset.zh}`,
+                    title: "套用這個配方",
+                    on: { click: () => actions.usePreset(preset.id) },
+                  },
+                  iconApply(),
+                ),
+              ),
             ),
           ),
         ),
@@ -363,23 +466,43 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       "div",
       { class: "filter-bar", role: "region", "aria-label": "篩選與預覽控制" },
       h("div", { class: "filter-chips" }, chip("all", "全部"), chip("picked", `已選 (${pickedTotal})`), tags.map((t) => chip(t, t))),
-      hasMotion &&
+      h(
+        "div",
+        { class: "filter-actions" },
         h(
           "button",
           {
             type: "button",
-            class: ["filter-chip", "motion-play-btn", playAllMotion && "is-on"],
-            "aria-pressed": String(playAllMotion),
+            class: ["filter-chip", "expand-all-btn", allExpanded && "is-on"],
+            "aria-pressed": String(allExpanded),
             on: {
               click: () => {
-                playAllMotion = !playAllMotion;
-                el.classList.toggle("is-motion-playing", playAllMotion);
+                allExpanded = !allExpanded;
+                if (!allExpanded) expandedCards.clear();
                 render(store.get());
               },
             },
           },
-          playAllMotion ? "停止全部動態" : "全部播放預覽",
+          allExpanded ? "收合全部細節" : "展開全部細節",
         ),
+        hasMotion &&
+          h(
+            "button",
+            {
+              type: "button",
+              class: ["filter-chip", "motion-play-btn", playAllMotion && "is-on"],
+              "aria-pressed": String(playAllMotion),
+              on: {
+                click: () => {
+                  playAllMotion = !playAllMotion;
+                  el.classList.toggle("is-motion-playing", playAllMotion);
+                  render(store.get());
+                },
+              },
+            },
+            playAllMotion ? "停止全部動態" : "全部播放預覽",
+          ),
+      ),
     );
   }
 
@@ -444,12 +567,31 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   }
 
   function patch(state) {
-    for (const { card, button, module, group, category } of cards.values()) {
-      const picked = (state.recipe.picks[category.id] ?? []).includes(module.id);
+    const chosenPal = parseColorPalette(state.recipe.colorPalette);
+    for (const rec of cards.values()) {
+      const { card, button, figureSlot, palButtons, module, group, category } = rec;
+      const list = state.recipe.picks[category.id] ?? [];
+      const order = list.indexOf(module.id);
+      const picked = order >= 0;
       card.classList.toggle("is-picked", picked);
-      button.setAttribute("aria-pressed", String(picked));
-      const label = buttonLabel(state, module, group, category);
-      if (button.textContent !== label) button.textContent = label;
+      const nextKey = `${picked}:${order}`;
+      if (rec.lastKey !== nextKey) {
+        rec.lastKey = nextKey;
+        renderAddButton(button, picked, order, Boolean(group.ordered), buttonLabel(state, module, group, category));
+      }
+      if (palButtons.length && figureSlot) {
+        const nextPal = chosenPal?.moduleId === module.id ? chosenPal.palette : null;
+        const nextPalId = nextPal?.id ?? null;
+        for (const p of palButtons) {
+          const on = p.id === nextPalId;
+          p.btn.classList.toggle("is-on", on);
+          p.btn.setAttribute("aria-pressed", String(on));
+        }
+        if (rec.activePalId !== nextPalId) {
+          rec.activePalId = nextPalId;
+          mount(figureSlot, nextPal ? renderPalette({ colors: nextPal.colors }) : renderPreview(module.preview));
+        }
+      }
     }
     for (const { el: counter, rule, category, group } of counters.values()) {
       const n = picksInGroup(ix, state.recipe, category.id, group.id).length;
@@ -487,4 +629,18 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     else if (state.recipe !== prev.recipe) patch(state);
   });
   render(store.get());
+
+  return {
+    expand(moduleId) {
+      expandedCards.add(moduleId);
+      const rec = cards.get(moduleId);
+      if (!rec) return;
+      rec.card.classList.add("is-expanded");
+      if (rec.detailsEl) rec.detailsEl.hidden = false;
+      if (rec.toggleBtn) {
+        rec.toggleBtn.setAttribute("aria-expanded", "true");
+        rec.toggleBtn.setAttribute("title", "收合細節說明");
+      }
+    },
+  };
 }

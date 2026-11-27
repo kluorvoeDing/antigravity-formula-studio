@@ -64,7 +64,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
           "div",
           { class: "pm-title-wrap" },
           h("h2", { id: "preview-modal-title" }, "整頁積木互動沙盒"),
-          h("p", { class: "pm-sub" }, `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊`),
+          h("p", { class: "pm-sub", title: `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊` }, `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊`),
         ),
         h(
           "div",

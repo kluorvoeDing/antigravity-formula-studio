@@ -6,6 +6,7 @@ import { assemble } from "../engine/assemble.js";
 import { currentStyle } from "../state.js";
 import { exportData, encodeShare } from "../persist.js";
 import { createLivePreview } from "./live-preview.js";
+import { buildPrototypeHtml } from "../preview/export-html.js";
 
 const CAPABILITY_TEXT = {
   files: "建立檔案",
@@ -57,7 +58,14 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
   const ix = indexDomain(domain);
   let latest = { output: "", count: 0 };
   let pickedExpanded = false;
-  const livePreview = createLivePreview(actions);
+  const exportHtmlPrototype = () => {
+    const state = store.get();
+    const html = buildPrototypeHtml(domain, state.recipe, currentStyle(state));
+    const name = safeFileName(state.recipe.brief, domain);
+    download(`${name}-prototype.html`, html, "text/html;charset=utf-8");
+    toast("已下載單檔 HTML 骨架原型，雙擊即可在瀏覽器預覽或交給 AI 精修");
+  };
+  const livePreview = createLivePreview(actions, { onExportHtml: exportHtmlPrototype });
 
   const bmDialog = h("dialog", { class: "bookmark-dialog", "aria-labelledby": "bm-title" });
   document.body.append(bmDialog);

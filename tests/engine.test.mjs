@@ -7,6 +7,8 @@ import { check, stepStatus, capabilities } from "../js/engine/check.js";
 import { assemble } from "../js/engine/assemble.js";
 import { rerollCategories } from "../js/engine/random.js";
 import { buildCompositeModel } from "../js/preview/composite.js";
+import { buildPrototypeHtml } from "../js/preview/export-html.js";
+import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
 import web from "../data/web/index.js";
 
 const domain = makeDomain();
@@ -301,4 +303,67 @@ test("buildCompositeModel 正確推導版型、風格、深色高對比、動效
   assert.equal(overridden.cssVars["--cp-accent"], "#d946ef");
   assert.equal(overridden.cssVars["--cp-font-display"], "Georgia, serif");
   assert.match(overridden.labels.style, /奶油工作室/);
+});
+
+test("buildCompositeModel 回傳依順序排列的頁面區塊", () => {
+  const recipe = {
+    ...defaultRecipe(web),
+    picks: {
+      section: ["web.section.navbar-sticky", "web.section.hero-split", "web.section.pricing-table", "web.section.faq-accordion"],
+    },
+  };
+  const model = buildCompositeModel(web, recipe, null);
+  assert.equal(model.usingDefaultSections, false);
+  assert.deepEqual(
+    model.sections.map((s) => s.slug),
+    ["navbar-sticky", "hero-split", "pricing-table", "faq-accordion"],
+  );
+});
+
+test("buildPrototypeHtml 產生完整單檔 HTML 骨架且嚴格跳脫輸入字串", () => {
+  const recipe = {
+    ...defaultRecipe(web),
+    brief: { name: "<script>alert(1)</script>工坊", oneLiner: '測試 "引號" & 跳脫', audience: "", pages: "" },
+    picks: {
+      layout: ["web.layout.bento-grid"],
+      style: ["web.style.double-bezel"],
+      section: ["web.section.announcement-bar", "web.section.hero-centered", "web.section.faq-accordion", "web.section.footer-columns"],
+    },
+  };
+  const customStyle = {
+    id: "c-html",
+    name: "測試風格",
+    overrides: ["color"],
+    colors: { bg: "#121318", surface: "#1c1e26", fg: "#f1f3f8", muted: "#9ca3af", accent: "#22d3ee" },
+    fonts: {},
+  };
+  const html = buildPrototypeHtml(web, recipe, customStyle);
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(!html.includes("<script>alert(1)</script>"));
+  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;工坊"));
+  assert.ok(html.includes("--bg: #121318;"));
+  assert.ok(html.includes("--accent: #22d3ee;"));
+
+  const i1 = html.indexOf('data-module="web.section.announcement-bar"');
+  const i2 = html.indexOf('data-module="web.section.hero-centered"');
+  const i3 = html.indexOf('data-module="web.section.faq-accordion"');
+  const i4 = html.indexOf('data-module="web.section.footer-columns"');
+  assert.ok(i1 > 0 && i2 > i1 && i3 > i2 && i4 > i3);
+});
+
+test("SNIPPETS 完整對應真實模組 id 且具備必要欄位", () => {
+  const validIds = new Set(web.categories.flatMap((c) => c.modules.map((m) => m.id)));
+  const keys = Object.keys(SNIPPETS);
+  assert.ok(keys.length >= 30);
+  for (const id of keys) {
+    assert.ok(validIds.has(id), `Snippet key ${id} 不存在於 web 模組庫`);
+    const item = SNIPPETS[id];
+    assert.ok(typeof item.title === "string" && item.title.length > 0);
+    assert.ok(typeof item.lang === "string" && item.lang.length > 0);
+    assert.ok(typeof item.summary === "string" && item.summary.length > 0);
+    assert.ok(typeof item.code === "string" && item.code.length > 0);
+  }
+  assert.equal(getSnippet("web.style.double-bezel")?.lang, "CSS");
+  assert.equal(getSnippet("web.motion.spotlight-border")?.lang, "CSS + JS");
+  assert.equal(getSnippet("web.not.exist"), null);
 });

@@ -5,6 +5,27 @@ import { indexDomain, picksInGroup, effectiveMin } from "../engine/domain.js";
 import { currentStyle } from "../state.js";
 import { STYLE_OVERRIDES } from "../persist.js";
 import { buildIndex, search } from "../search.js";
+import { getSnippet } from "../preview/snippets.js";
+
+async function copyCode(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.className = "sr";
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    area.remove();
+    return ok;
+  }
+}
 
 const NEEDS = { files: "需要能建立檔案的 AI", shell: "需要能執行指令的 AI", network: "需要能連網的 AI" };
 const COLOR_LABELS = { bg: "背景", surface: "區塊底", fg: "文字", muted: "次要文字", accent: "強調", pop: "點綴" };
@@ -33,6 +54,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   function renderCard(state, module, category, group, number) {
     const picked = (state.recipe.picks[category.id] ?? []).includes(module.id);
     const figure = renderPreview(module.preview);
+    const snippet = getSnippet(module.id);
     const button = h(
       "button",
       { class: "add", type: "button", "aria-pressed": String(picked), on: { click: () => actions.toggleModule(module.id) } },
@@ -76,6 +98,42 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
               .map((id) => h("button", { type: "button", on: { click: () => openModule(id) } }, ix.modules.get(id).module.zh)),
           ),
         module.needs?.length > 0 && h("p", { class: "needs" }, module.needs.map((n) => h("span", {}, NEEDS[n]))),
+        snippet &&
+          h(
+            "details",
+            { class: "code-peek" },
+            h("summary", { class: "code-peek-sum" }, `查看關鍵技術原理 · ${snippet.title}`),
+            h(
+              "div",
+              { class: "code-peek-body" },
+              h(
+                "div",
+                { class: "code-peek-head" },
+                h("span", { class: "code-peek-lang" }, snippet.lang),
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    class: "code-copy-btn",
+                    on: {
+                      click: async (e) => {
+                        const btn = e.currentTarget;
+                        const ok = await copyCode(snippet.code);
+                        if (!ok) return;
+                        btn.textContent = "已複製";
+                        setTimeout(() => {
+                          btn.textContent = "複製片段";
+                        }, 1600);
+                      },
+                    },
+                  },
+                  "複製片段",
+                ),
+              ),
+              h("p", { class: "code-peek-note" }, snippet.summary),
+              h("pre", { class: "code-peek-pre" }, h("code", {}, snippet.code)),
+            ),
+          ),
         h(
           "div",
           { class: "card-foot" },

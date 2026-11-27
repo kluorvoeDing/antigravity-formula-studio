@@ -1,12 +1,15 @@
-// 右欄「即時合成預覽」區塊 ＋ 全螢幕互動放大預覽視窗。
+// 右欄「即時合成預覽」區塊 ＋ 全螢幕整頁積木互動沙盒視窗。
 import { h, mount } from "./dom.js";
 import { buildCompositeModel, renderCompositePreview } from "../preview/composite.js";
 import { currentStyle } from "../state.js";
 
-export function createLivePreview(actions) {
+export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let open = true;
   let activeTab = 0;
   let expanded = false;
+  let yearlyBilling = false;
+  let openFaq = 0;
+  let megaOpen = false;
   let modalViewport = "desktop";
   let lastDomain = null;
   let lastState = null;
@@ -16,12 +19,16 @@ export function createLivePreview(actions) {
 
   function renderModalContent() {
     if (!lastDomain || !lastState) return;
+    const prevScroll = modal.querySelector(".cp-stage.is-fullpage")?.scrollTop ?? 0;
     const model = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState));
     const stage = renderCompositePreview(model, {
       compact: false,
       viewport: modalViewport,
       activeTab,
       expanded,
+      yearlyBilling,
+      openFaq,
+      megaOpen,
       onTabChange: (idx) => {
         activeTab = idx;
         renderModalContent();
@@ -30,15 +37,35 @@ export function createLivePreview(actions) {
         expanded = !expanded;
         renderModalContent();
       },
+      onToggleBilling: () => {
+        yearlyBilling = !yearlyBilling;
+        renderModalContent();
+      },
+      onToggleFaq: (idx) => {
+        openFaq = idx;
+        renderModalContent();
+      },
+      onToggleMega: () => {
+        megaOpen = !megaOpen;
+        renderModalContent();
+      },
+      onMoveSection: (from, to) => actions.movePick("section", from, to),
+      onRemoveSection: (id) => actions.toggleModule(id),
     });
     const replay = () => renderModalContent();
+    const secCount = model.sections.length || 6;
 
     mount(
       modal,
       h(
         "div",
         { class: "pm-head" },
-        h("div", { class: "pm-title-wrap" }, h("h2", { id: "preview-modal-title" }, "互動合成預覽"), h("p", { class: "pm-sub" }, `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion}`)),
+        h(
+          "div",
+          { class: "pm-title-wrap" },
+          h("h2", { id: "preview-modal-title" }, "整頁積木互動沙盒"),
+          h("p", { class: "pm-sub" }, `${model.labels.layout} × ${model.labels.style} × ${model.labels.motion} · ${secCount} 個區塊`),
+        ),
         h(
           "div",
           { class: "pm-tools" },
@@ -48,19 +75,21 @@ export function createLivePreview(actions) {
           h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格") } }, "換風格"),
           h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "換動效"),
           h("button", { type: "button", class: "ghost", on: { click: replay } }, "重播進場"),
+          onExportHtml && h("button", { type: "button", class: "ghost", on: { click: onExportHtml } }, "下載 HTML 骨架"),
           h("button", { type: "button", class: "solid", on: { click: () => actions.saveBookmark() } }, "收藏靈感"),
           h("button", { type: "button", class: "ghost", on: { click: () => modal.close() } }, "關閉"),
         ),
       ),
       h("div", { class: "pm-stage-wrap" }, stage),
     );
+    const nextStage = modal.querySelector(".cp-stage.is-fullpage");
+    if (nextStage && prevScroll > 0) nextStage.scrollTop = prevScroll;
   }
 
   function renderPanel(domain, state) {
     if (domain.id !== "web") return null;
     lastDomain = domain;
     lastState = state;
-    const model = buildCompositeModel(domain, state.recipe, currentStyle(state));
 
     const host = h("section", { class: "live-preview" });
     const draw = () => {
@@ -86,6 +115,7 @@ export function createLivePreview(actions) {
             h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格") } }, "換風格"),
             h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "換動效"),
             h("button", { type: "button", class: "lp-chip-btn", on: { click: draw } }, "重播"),
+            onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
           ),
           renderCompositePreview(m, {
             compact: true,

@@ -110,6 +110,16 @@ button:disabled { opacity: 0.3; cursor: default; }
 .note { font-size: 13px; color: var(--soft); border-left: 3px solid var(--hue); padding-left: 10px; }
 .needs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; }
 .needs span { border: 1.5px solid var(--ink); border-radius: 6px; padding: 1px 8px; }
+.code-peek { border: 1px solid var(--faint); border-radius: 10px; background: var(--panel); padding: 6px 10px; font-size: 12.5px; }
+.code-peek-sum { cursor: pointer; font-weight: 800; color: var(--ink); list-style-position: inside; }
+.code-peek[open] .code-peek-sum { margin-bottom: 8px; }
+.code-peek-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.code-peek-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code-peek-lang { font: 800 11px var(--font-en); color: var(--soft); letter-spacing: 0.04em; }
+.code-copy-btn { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--ink); background: var(--card); font-size: 11px; font-weight: 700; }
+.code-copy-btn:hover { background: var(--ink); color: var(--paper); }
+.code-peek-note { font-size: 12px; color: var(--soft); line-height: 1.5; }
+.code-peek-pre { margin: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--faint); background: var(--card); color: var(--ink); font: 500 11.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; max-width: 100%; white-space: pre; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; color: var(--soft); }
 .tag-btn { padding: 1px 7px; border-radius: 99px; border: 1px solid var(--faint); font-size: 11.5px; color: var(--soft); }

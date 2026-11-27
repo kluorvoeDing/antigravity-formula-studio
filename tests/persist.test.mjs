@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDomain } from "./fixture.mjs";
-import { sanitizeStyle, migrateLegacy, restore, snapshot, parseHash } from "../js/persist.js";
+import { sanitizeStyle, sanitizeSavedRecipe, migrateLegacy, restore, snapshot, importData, parseHash } from "../js/persist.js";
 
 const domain = makeDomain();
 const builtin = [{ id: "builtin-a", name: "內建", fonts: {}, colors: {}, radius: "", spacing: "", signature: [], avoid: [], overrides: [] }];
@@ -85,4 +85,61 @@ test("parseHash 只接受這個主題存在的步驟", () => {
   assert.equal(parseHash("#t/nope", domain), null);
   assert.equal(parseHash("#other/parts", domain), null);
   assert.equal(parseHash("", domain), null);
+});
+
+test("sanitizeSavedRecipe 清理並驗證收藏結構", () => {
+  assert.equal(sanitizeSavedRecipe(null), null);
+  assert.equal(sanitizeSavedRecipe({ id: "a" }), null);
+  const clean = sanitizeSavedRecipe({
+    id: "bm_1",
+    domainId: "web",
+    name: "測試收藏",
+    savedAt: "2026-11-27T00:00:00Z",
+    styleId: "none",
+    brief: { name: "Demo", oneLiner: "Hi", audience: "", pages: "" },
+    picks: { layout: ["web.layout.bento-grid", 123] },
+  });
+  assert.equal(clean.id, "bm_1");
+  assert.equal(clean.domainId, "web");
+  assert.deepEqual(clean.picks, { layout: ["web.layout.bento-grid"] });
+});
+
+test("snapshot、restore 與 importData 保留跨主題收藏靈感夾", () => {
+  const savedItem = {
+    id: "bm_test",
+    domainId: "t",
+    name: "我的收藏",
+    savedAt: "2026-11-27T08:00:00Z",
+    styleId: "none",
+    brief: { name: "Demo", oneLiner: "", audience: "", pages: "" },
+    picks: { kind: ["t.kind.a"], opt: ["t.opt.x"] },
+  };
+  const first = restore({
+    stepId: "parts",
+    recipes: { t: { picks: { kind: ["t.kind.b"] }, styleId: "ok" } },
+    styles: [{ id: "ok", name: "可用" }],
+    savedRecipes: [savedItem],
+  }, domain, builtin);
+  assert.equal(first.savedRecipes.length, 1);
+  assert.equal(first.savedRecipes[0].id, "bm_test");
+
+  const snap = snapshot(first, builtin);
+  assert.equal(snap.savedRecipes.length, 1);
+  const second = restore(JSON.parse(JSON.stringify(snap)), domain, builtin);
+  assert.deepEqual(second.savedRecipes, first.savedRecipes);
+
+  const imported = importData(
+    {
+      kind: "prompt-field-guide",
+      recipes: { t: { picks: { kind: ["t.kind.a"] }, styleId: "none" } },
+      styles: [],
+      savedRecipes: [{ ...savedItem, id: "bm_new", name: "匯入收藏" }, savedItem],
+    },
+    domain,
+    builtin,
+    [],
+    first.savedRecipes,
+  );
+  assert.equal(imported.savedRecipes.length, 2);
+  assert.deepEqual(imported.savedRecipes.map((s) => s.id).sort(), ["bm_new", "bm_test"]);
 });

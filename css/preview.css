@@ -122,6 +122,12 @@
 .pv-effect-glass .pv-s-btn { background: rgb(255 255 255 / 0.9); color: #1b2440; }
 .pv-effect-grid { background-image: linear-gradient(color-mix(in srgb, var(--s-fg) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--s-fg) 10%, transparent) 1px, transparent 1px); background-size: 14px 14px; background-color: var(--s-bg); }
 .pv-effect-gradient { background: linear-gradient(135deg, var(--s-bg), var(--s-accent)); }
+.pv-effect-bezel { box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--s-fg) 7%, var(--s-bg)), inset 0 0 0 7px color-mix(in srgb, var(--s-fg) 14%, transparent); padding: 11% 12%; }
+.pv-effect-bezel .pv-s-card { box-shadow: inset 0 1px 0 #fff, 0 8px 18px rgb(0 0 0 / 0.08); }
+.pv-effect-tactile .pv-s-btn { box-shadow: 0 3px 0 color-mix(in srgb, var(--s-fg) 75%, transparent); }
+.pv-effect-tactile .pv-s-card { box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.08), 0 1px 0 #fff; }
+.pv-effect-aurora { background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--s-accent) 42%, transparent), transparent 64%), var(--s-bg); }
+.pv-effect-aurora .pv-s-card { border: 1px solid rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.05); }
 
 /* 字體樣本 */
 .pv-type { color: #161616; justify-content: center; gap: 8px; padding: 8% 10%; }
@@ -160,7 +166,7 @@
 .pv-m-cards { display: flex; gap: 8px; height: 48%; }
 .pv-m-card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 8px; background: #eef0f3; border: 1.5px solid var(--c); border-radius: 4px; }
 .pv-motion * { animation-play-state: paused; animation-iteration-count: infinite; animation-duration: 2.6s; }
-:is(.card:hover, .card:focus-within) .pv-motion * { animation-play-state: running; }
+:is(.card:hover, .card:focus-within, .catalog.is-motion-playing) .pv-motion * { animation-play-state: running; }
 @media (hover: none) { .pv-motion * { animation-play-state: running; } }
 .pv-m-subtle .pv-m-card { animation-name: pv-subtle; animation-timing-function: ease-out; }
 .pv-m-subtle .pv-m-card:nth-child(2) { animation-delay: 0.08s; } .pv-m-subtle .pv-m-card:nth-child(3) { animation-delay: 0.16s; }
@@ -298,3 +304,26 @@
 .pv-text-bottom .pv-textzone { inset: auto 0 0 0; align-items: center; }
 .pv-text-left .pv-textzone { inset: 0 auto 0 0; width: 45%; justify-content: center; }
 .pv-text-left { --x: 70%; }
+
+/* P7 新增 6 種動態預覽 */
+.pv-m-spot-grid { position: relative; flex: 1; height: 64%; display: flex; gap: 8px; overflow: hidden; }
+.pv-m-spot-glow { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pv-hl) 45%, transparent), transparent 68%); pointer-events: none; animation-name: pv-spot-orbit; animation-duration: 3s; animation-timing-function: ease-in-out; }
+.pv-m-spotlight-border .pv-m-cursor { left: 50%; top: 50%; animation-name: pv-spot-orbit; animation-duration: 3s; animation-timing-function: ease-in-out; }
+.pv-m-spring-box { width: 62%; height: 64%; padding: 8px; border-radius: 8px; border: 1.5px solid var(--pv-hl); background: var(--pv-hl-fill); display: flex; flex-direction: column; justify-content: center; gap: 5px; animation-name: pv-spring-box; animation-duration: 2.8s; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pv-m-scroll-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pv-hl); margin: auto; animation-name: pv-scroll-dot; animation-duration: 3s; animation-timing-function: ease-in-out; }
+.pv-m-scale-card { height: 78%; margin: 6% auto; width: 82%; border-radius: 6px; border: 1.5px solid var(--pv-hl); background: var(--pv-hl-fill); display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px; animation-name: pv-scroll-scale; animation-duration: 3s; animation-timing-function: ease-in-out; }
+.pv-m-seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 120px; height: 28px; padding: 3px; border-radius: 99px; background: #eef0f3; border: 1.5px solid var(--c); align-items: center; text-align: center; font: 800 10px var(--pv-hl, sans-serif); }
+.pv-m-seg span { position: relative; z-index: 1; color: #161616; }
+.pv-m-seg-pill { position: absolute; left: 3px; top: 3px; width: calc(33.33% - 2px); height: 19px; border-radius: 99px; background: var(--pv-hl); opacity: 0.28; animation-name: pv-seg-move; animation-duration: 2.7s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.pv-m-curtain-frame { width: 72%; height: 74%; border: 1.5px solid var(--c); border-radius: 4px; overflow: hidden; }
+.pv-m-curtain-img { width: 100%; height: 100%; background: linear-gradient(135deg, var(--pv-hl), color-mix(in srgb, var(--pv-hl) 30%, #fff)); animation-name: pv-curtain; animation-duration: 3s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+.pv-m-ktype { height: 22px; overflow: hidden; padding-inline: 12px; border-bottom: 1.5px solid #161616; font: 900 14px/22px sans-serif; color: #161616; }
+.pv-m-ktrack { display: flex; flex-direction: column; animation-name: pv-kroll; animation-duration: 2.4s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.pv-m-kinetic-type-hover .pv-m-cursor { left: 52%; top: 62%; animation-name: pv-press-cursor; }
+@keyframes pv-spot-orbit { 0%, 100% { translate: -34px -10px; } 50% { translate: 34px 10px; } }
+@keyframes pv-spring-box { 0%, 15% { scale: 0.55 0.45; opacity: 0.35; } 45%, 78% { scale: 1 1; opacity: 1; } 95%, 100% { scale: 0.55 0.45; opacity: 0.35; } }
+@keyframes pv-scroll-dot { 0%, 100% { translate: 0 -18px; } 50% { translate: 0 18px; } }
+@keyframes pv-scroll-scale { 0%, 100% { scale: 0.8; opacity: 0.45; } 50% { scale: 1.04; opacity: 1; } }
+@keyframes pv-seg-move { 0%, 20% { translate: 0 0; } 36%, 58% { translate: 100% 0; } 72%, 92% { translate: 200% 0; } 100% { translate: 0 0; } }
+@keyframes pv-curtain { 0%, 12% { clip-path: inset(0 50% 0 50%); scale: 1.15; } 45%, 82% { clip-path: inset(0 0 0 0); scale: 1; } 96%, 100% { clip-path: inset(0 50% 0 50%); scale: 1.15; } }
+@keyframes pv-kroll { 0%, 25% { translate: 0 0; } 48%, 75% { translate: 0 -50%; } 92%, 100% { translate: 0 0; } }

@@ -5,6 +5,9 @@ import { defaultRecipe, emptyRecipe } from "../js/engine/domain.js";
 import { toggle, reorder, applyPreset, sanitize } from "../js/engine/select.js";
 import { check, stepStatus, capabilities } from "../js/engine/check.js";
 import { assemble } from "../js/engine/assemble.js";
+import { rerollCategories } from "../js/engine/random.js";
+import { buildCompositeModel } from "../js/preview/composite.js";
+import web from "../data/web/index.js";
 
 const domain = makeDomain();
 const pick = (recipe, ...ids) => ids.reduce((r, id) => toggle(domain, r, id).recipe, recipe);
@@ -231,4 +234,71 @@ test("Flow shots 的 omitWhen 與單段 copyLabel（P6）", async () => {
   const t2v = assemble(flow, { ...rBase, picks: { ...rBase.picks, mode: ["flow.mode.text-to-video"] } });
   const t2vShot = t2v.blocks.find((b) => b.sectionId === "shots").lines.find((l) => l.copyLabel);
   assert.match(t2vShot.text, /navy apron.*cafe at dawn.*35mm film.*Golden hour/i);
+});
+
+test("rerollCategories 只重抽指定維度並保留其餘類別與簡述", () => {
+  const mulberry = (seed) => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const rng = mulberry(42);
+  let base = applyPreset(web, emptyRecipe(web), "saas-landing");
+  base = { ...base, brief: { ...base.brief, name: "Aurora Studio" } };
+
+  const layoutBefore = base.picks.layout;
+  const sectionBefore = base.picks.section;
+
+  for (let i = 0; i < 100; i++) {
+    const next = rerollCategories(web, base, ["style", "color", "typography", "shape"], rng, 40, null);
+    assert.deepEqual(next.picks.layout, layoutBefore);
+    assert.deepEqual(next.picks.section, sectionBefore);
+    assert.equal(next.brief.name, "Aurora Studio");
+    assert.equal(check(web, next, null).length, 0);
+    base = next;
+  }
+  const rerolledLayout = rerollCategories(web, base, ["layout"], rng, 40, null);
+  assert.deepEqual(rerolledLayout.picks.style, base.picks.style);
+  assert.equal(check(web, rerolledLayout, null).length, 0);
+  assert.equal(base.picks.style?.length, 1);
+});
+
+test("buildCompositeModel 正確推導版型、風格、深色高對比、動效與個人風格覆寫", () => {
+  const recipe = {
+    ...defaultRecipe(web),
+    brief: { name: "Synth Lab", oneLiner: "音訊工具", audience: "", pages: "" },
+    picks: {
+      "site-type": ["web.site-type.web-tool"],
+      layout: ["web.layout.command-center"],
+      style: ["web.style.tactile-hardware"],
+      color: ["web.color.dark-only", "web.color.high-contrast"],
+      typography: ["web.typography.mono-accents"],
+      shape: ["web.shape.pill-shapes"],
+      motion: ["web.motion.expressive", "web.motion.spotlight-border", "web.motion.shared-pill"],
+    },
+  };
+  const model = buildCompositeModel(web, recipe, null);
+  assert.equal(model.title, "Synth Lab");
+  assert.equal(model.layoutSlug, "command-center");
+  assert.equal(model.styleSlug, "tactile-hardware");
+  assert.equal(model.colorMode, "dark");
+  assert.equal(model.highContrast, true);
+  assert.equal(model.motionIntensity, "expressive");
+  assert.deepEqual(model.motionEffects, ["spotlight-border", "shared-pill"]);
+  assert.equal(model.cssVars["--cp-bg"], "#000000");
+  assert.equal(model.cssVars["--cp-radius"], "20px");
+
+  const customStyle = {
+    id: "custom-1",
+    name: "奶油工作室",
+    overrides: ["color", "typography"],
+    colors: { bg: "#fdfaf3", surface: "#ffffff", fg: "#181818", muted: "#666666", accent: "#d946ef" },
+    fonts: { display: "Georgia, serif", body: "system-ui, sans-serif", mono: "Menlo, monospace" },
+  };
+  const overridden = buildCompositeModel(web, recipe, customStyle);
+  assert.equal(overridden.cssVars["--cp-bg"], "#fdfaf3");
+  assert.equal(overridden.cssVars["--cp-accent"], "#d946ef");
+  assert.equal(overridden.cssVars["--cp-font-display"], "Georgia, serif");
+  assert.match(overridden.labels.style, /奶油工作室/);
 });

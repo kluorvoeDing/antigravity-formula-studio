@@ -60,3 +60,47 @@ export function randomRecipe(domain, base, rng = Math.random, tries = 40) {
   }
   return best.recipe;
 }
+
+/**
+ * 只重抽指定類別（例如版型、風格或動效），保留其餘類別與簡述、個人風格。
+ * 會盡量避開目前正在使用的同一個選項，並優先挑選不與現有配方衝突／矛盾的組合。
+ */
+export function rerollCategories(domain, base, categoryIds, rng = Math.random, tries = 40, style = null) {
+  const ix = indexDomain(domain);
+  const targets = new Set(categoryIds);
+  const baselineIds = new Set(targets.size ? categoryIds.flatMap((id) => base.picks[id] ?? []) : []);
+  const otherIssues = () => {
+    const clean = { ...base, picks: Object.fromEntries(Object.entries(base.picks).filter(([k]) => !targets.has(k))) };
+    return check(domain, clean, style);
+  };
+  const baseIssueCount = otherIssues().length;
+
+  let best = null;
+  for (let i = 0; i < tries; i++) {
+    const picks = {};
+    for (const [k, v] of Object.entries(base.picks)) {
+      if (!targets.has(k)) picks[k] = v;
+    }
+    let recipe = { ...base, picks };
+    for (const category of domain.categories) {
+      if (!targets.has(category.id)) continue;
+      for (const group of category.groups) {
+        const candidates = category.modules.filter((m) => ix.modules.get(m.id).group.id === group.id);
+        const fresh = i < tries / 2 ? candidates.filter((m) => !baselineIds.has(m.id)) : [];
+        const orderedPool = fresh.length ? [...shuffle(fresh, rng), ...shuffle(candidates.filter((m) => baselineIds.has(m.id)), rng)] : shuffle(candidates, rng);
+        const want = group.mode === "one" ? 1 : Math.max(effectiveMin(group, recipe), Math.min(group.max, 1 + Math.floor(rng() * 3)));
+        for (const module of orderedPool) {
+          if (picksInGroup(ix, recipe, category.id, group.id).length >= want) break;
+          const res = toggle(domain, recipe, module.id);
+          if (!res.reason) recipe = res.recipe;
+        }
+      }
+    }
+    const newCount = check(domain, recipe, style).length;
+    const changed = [...targets].some((id) => JSON.stringify(recipe.picks[id] ?? []) !== JSON.stringify(base.picks[id] ?? []));
+    const score = Math.max(0, newCount - baseIssueCount) * 10 + (changed ? 0 : 1);
+    if (score === 0) return recipe;
+    if (!best || score < best.score) best = { recipe, score };
+  }
+  return best ? best.recipe : base;
+}

@@ -1,6 +1,7 @@
 // 狀態的保存與還原。純函式部分（清理、遷移）不碰瀏覽器 API，可在 Node 測試。
 import { sanitize } from "./engine/select.js";
 import { defaultRecipe } from "./engine/domain.js";
+import { BRIEF_FIELDS, BRIEF_MAX } from "../data/schema.js";
 
 export const STORAGE_KEY = "ag_formula_hub_v4";
 export const LEGACY_KEY = "ag_formula_hub_state_v3";
@@ -33,6 +34,37 @@ export function sanitizeStyle(input) {
     signature: list(input.signature, 6, 120),
     avoid: list(input.avoid, 6, 120),
     overrides: STYLE_OVERRIDES.filter((key) => Array.isArray(input.overrides) && input.overrides.includes(key)),
+  };
+}
+
+/** 清理單筆靈感收藏配方；不合法則回傳 null。 */
+export function sanitizeSavedRecipe(input) {
+  if (!input || typeof input !== "object") return null;
+  const id = str(input.id, 60).replace(/[^\w-]/g, "");
+  const domainId = str(input.domainId, 20);
+  const name = str(input.name, 50);
+  if (!id || !/^[a-z-]{1,20}$/.test(domainId) || !name) return null;
+  const rawPicks = input.picks && typeof input.picks === "object" && !Array.isArray(input.picks) ? input.picks : {};
+  const picks = {};
+  for (const [cat, arr] of Object.entries(rawPicks).slice(0, 30)) {
+    if (!/^[a-z-]{1,30}$/.test(cat) || !Array.isArray(arr)) continue;
+    const cleanIds = arr.map((x) => str(x, 80)).filter(Boolean).slice(0, 20);
+    if (cleanIds.length) picks[cat] = cleanIds;
+  }
+  const rawBrief = input.brief && typeof input.brief === "object" ? input.brief : {};
+  const brief = {};
+  for (const f of BRIEF_FIELDS) {
+    const val = str(rawBrief[f], BRIEF_MAX[f]);
+    if (val) brief[f] = val;
+  }
+  return {
+    id,
+    domainId,
+    name,
+    savedAt: str(input.savedAt, 40),
+    styleId: typeof input.styleId === "string" ? str(input.styleId, 80) : null,
+    brief,
+    picks,
   };
 }
 
@@ -88,12 +120,21 @@ export function restore(saved, domain, builtinStyles, legacy = null) {
     }
   }
 
+  const savedRecipes = [];
+  const seenSaved = new Set();
+  for (const raw of (Array.isArray(src.savedRecipes) ? src.savedRecipes : []).slice(0, 30)) {
+    const entry = sanitizeSavedRecipe(raw);
+    if (!entry || seenSaved.has(entry.id)) continue;
+    seenSaved.add(entry.id);
+    savedRecipes.push(entry);
+  }
+
   const sameDomain = !src.domainId || src.domainId === domain.id;
   const stepId = sameDomain && domain.steps.some((s) => s.id === src.stepId) ? src.stepId : domain.steps[0].id;
-  return { domainId: domain.id, stepId, recipe, styles, otherRecipes, manualText: null };
+  return { domainId: domain.id, stepId, recipe, styles, otherRecipes, savedRecipes, manualText: null };
 }
 
-/** 要寫進 localStorage 的內容：只存使用者自訂的風格。 */
+/** 要寫進 localStorage 的內容：只存使用者自訂的風格與靈感收藏。 */
 export function snapshot(state, builtinStyles) {
   const builtin = new Set(builtinStyles.map((s) => s.id));
   return {
@@ -102,6 +143,7 @@ export function snapshot(state, builtinStyles) {
     stepId: state.stepId,
     recipes: { ...(state.otherRecipes ?? {}), [state.domainId]: state.recipe },
     styles: state.styles.filter((s) => !builtin.has(s.id)),
+    savedRecipes: (state.savedRecipes ?? []).slice(0, 30),
   };
 }
 
@@ -118,7 +160,7 @@ export function exportData(state, builtinStyles) {
  * 配方與風格都經過清理；同 id 的自訂風格以匯入的為準。
  * @returns {{ recipe: object, styles: object[], dropped: number } | null}
  */
-export function importData(json, domain, builtinStyles, currentStyles) {
+export function importData(json, domain, builtinStyles, currentStyles, currentSaved = []) {
   if (!json || typeof json !== "object" || json.kind !== EXPORT_KIND) return null;
   const raw = json.recipes && typeof json.recipes === "object" ? json.recipes[domain.id] : null;
   if (!raw || typeof raw !== "object") return null;
@@ -128,9 +170,12 @@ export function importData(json, domain, builtinStyles, currentStyles) {
   const merged = new Map(currentStyles.filter((s) => !builtin.has(s.id)).map((s) => [s.id, s]));
   for (const style of restored.styles) if (!builtin.has(style.id)) merged.set(style.id, style);
   const styles = [...builtinStyles, ...merged.values()].slice(0, builtinStyles.length + 30);
+  const savedMap = new Map(currentSaved.map((s) => [s.id, s]));
+  for (const item of restored.savedRecipes) savedMap.set(item.id, item);
+  const savedRecipes = [...savedMap.values()].slice(0, 30);
   const recipe = restored.recipe;
   if (raw.styleId && styles.some((s) => s.id === raw.styleId)) recipe.styleId = raw.styleId;
-  return { recipe, styles, dropped: dropped.length };
+  return { recipe, styles, savedRecipes, dropped: dropped.length };
 }
 
 // ───────── 分享連結 ─────────

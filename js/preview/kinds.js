@@ -110,6 +110,26 @@ export function renderMotion(s) {
         nth("i", "pv-m-side pv-m-left", 3),
       ),
     ],
+    "spotlight-border": () => [
+      box("pv-m-spot-grid", card(), card(), h("i", { class: "pv-m-spot-glow" })),
+      cursor(),
+    ],
+    "spring-expand": () => [
+      box("pv-m-center", box("pv-m-spring-box", bar("65%"), bar("40%"))),
+    ],
+    "scroll-driven-css": () => [
+      box("pv-m-split", box("pv-m-links", box("pv-m-scroll-dot")), box("pv-m-window", box("pv-m-scale-card", bar("58%"), bar("80%")))),
+    ],
+    "shared-pill": () => [
+      box("pv-m-center", box("pv-m-seg", h("i", { class: "pv-m-seg-pill" }), h("span", {}, "A"), h("span", {}, "B"), h("span", {}, "C"))),
+    ],
+    "split-curtain": () => [
+      box("pv-m-center", box("pv-m-curtain-frame", h("i", { class: "pv-m-curtain-img" }))),
+    ],
+    "kinetic-type-hover": () => [
+      box("pv-m-center", box("pv-m-ktype", h("span", { class: "pv-m-ktrack" }, h("b", {}, "EXPLORE"), h("b", {}, "EXPLORE")))),
+      cursor(),
+    ],
   };
   if (scenes[name]) return frame("motion", [`pv-m-${name}`], undefined, scenes[name]());
   return frame(

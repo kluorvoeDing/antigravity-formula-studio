@@ -85,7 +85,7 @@ function checkPreview(errors, where, preview) {
       oneOf("shadow", ["none", "soft", "hard", "glow", "inset"]);
       oneOf("font", PREVIEW_FONTS);
       oneOf("weight", WEIGHTS);
-      if (preview.effect !== undefined) oneOf("effect", ["glass", "grain", "grid", "gradient"]);
+      if (preview.effect !== undefined) oneOf("effect", ["glass", "grain", "grid", "gradient", "bezel", "tactile", "aurora"]);
       break;
     case "type":
       oneOf("display", PREVIEW_FONTS);

@@ -21,6 +21,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   const searchIndex = buildIndex(domain);
   let cards = new Map();
   let counters = new Map();
+  let activeFilter = "all";
+  let playAllMotion = false;
 
   function buttonLabel(state, module, group, category) {
     const order = (state.recipe.picks[category.id] ?? []).indexOf(module.id);
@@ -74,7 +76,31 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
               .map((id) => h("button", { type: "button", on: { click: () => openModule(id) } }, ix.modules.get(id).module.zh)),
           ),
         module.needs?.length > 0 && h("p", { class: "needs" }, module.needs.map((n) => h("span", {}, NEEDS[n]))),
-        h("div", { class: "card-foot" }, h("span", { class: "tags" }, module.tags.map((t) => h("span", {}, t))), button),
+        h(
+          "div",
+          { class: "card-foot" },
+          h(
+            "span",
+            { class: "tags" },
+            module.tags.map((t) =>
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: ["tag-btn", activeFilter === t && "is-on"],
+                  on: {
+                    click: () => {
+                      activeFilter = activeFilter === t ? "all" : t;
+                      render(store.get());
+                    },
+                  },
+                },
+                t,
+              ),
+            ),
+          ),
+          button,
+        ),
       ),
     );
     cards.set(module.id, { card, button, module, group, category });
@@ -131,7 +157,13 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       multi && h("header", { class: "category-head" }, h("h2", {}, category.zh, h("span", { class: "en", lang: "en" }, category.en)), h("p", {}, category.intro)),
       taken && h("p", { class: "taken" }, `已由個人風格「${style.name}」決定。這一類的選擇不會寫進提示詞。`),
       category.groups.map((group) => {
-        const modules = category.modules.filter((m) => (m.group ?? category.groups[0].id) === group.id);
+        const pickedSet = new Set(state.recipe.picks[category.id] ?? []);
+        const modules = category.modules.filter((m) => {
+          if ((m.group ?? category.groups[0].id) !== group.id) return false;
+          if (activeFilter === "picked") return pickedSet.has(m.id);
+          if (activeFilter !== "all") return m.tags.includes(activeFilter);
+          return true;
+        });
         const counter = h("span", { class: "group-count" });
         const rule = h("span", {}, ruleText(group, state.recipe));
         counters.set(`${category.id}/${group.id}`, { el: counter, rule, category, group });
@@ -139,7 +171,9 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           "div",
           { class: "group" },
           h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), rule, counter),
-          h("div", { class: "cards" }, modules.map((m) => renderCard(state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`))),
+          modules.length
+            ? h("div", { class: "cards" }, modules.map((m) => renderCard(state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`)))
+            : h("p", { class: "empty-filter" }, "目前篩選條件下沒有符合的模組，點選「全部」可顯示全部項目。"),
         );
       }),
     );
@@ -187,8 +221,15 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
         h(
           "div",
           { class: "dice" },
-          h("div", {}, h("h3", {}, "靈感骰子"), h("p", {}, "還沒有方向？隨機擲出一份符合規則、沒有衝突的配方，看看會組出什麼。簡述與個人風格會保留。")),
-          h("button", { type: "button", class: "ghost", on: { click: () => actions.rollDice() } }, "擲一次"),
+          h("div", {}, h("h3", {}, "靈感骰子"), h("p", {}, "還沒有方向？隨機擲出一份符合規則、沒有衝突的配方，也可只重抽單一維度。簡述與個人風格會保留。")),
+          h(
+            "div",
+            { class: "dice-actions" },
+            domain.id === "web" && h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["layout"], "版型") } }, "只換版型"),
+            domain.id === "web" && h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格") } }, "只換風格"),
+            domain.id === "web" && h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "只換動效"),
+            h("button", { type: "button", class: "solid", on: { click: () => actions.rollDice() } }, "整份擲一次"),
+          ),
         ),
         h(
           "div",
@@ -227,6 +268,63 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     ];
   }
 
+  function renderFilterBar(state, categories) {
+    const counts = new Map();
+    let pickedTotal = 0;
+    for (const c of categories) {
+      pickedTotal += (state.recipe.picks[c.id] ?? []).length;
+      for (const m of c.modules) {
+        for (const t of m.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+    }
+    const ranked = [...counts.entries()]
+      .sort((a, b) => (a[0] === "入門" ? -1 : b[0] === "入門" ? 1 : b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")))
+      .map(([tag]) => tag);
+    const tags = ranked.slice(0, 8);
+    if (activeFilter !== "all" && activeFilter !== "picked" && counts.has(activeFilter) && !tags.includes(activeFilter)) {
+      tags.push(activeFilter);
+    }
+    const hasMotion = categories.some((c) => c.id === "motion");
+    const chip = (key, label) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: ["filter-chip", activeFilter === key && "is-on"],
+          "aria-pressed": String(activeFilter === key),
+          on: {
+            click: () => {
+              activeFilter = activeFilter === key && key !== "all" ? "all" : key;
+              render(store.get());
+            },
+          },
+        },
+        label,
+      );
+    return h(
+      "div",
+      { class: "filter-bar", role: "region", "aria-label": "篩選與預覽控制" },
+      h("div", { class: "filter-chips" }, chip("all", "全部"), chip("picked", `已選 (${pickedTotal})`), tags.map((t) => chip(t, t))),
+      hasMotion &&
+        h(
+          "button",
+          {
+            type: "button",
+            class: ["filter-chip", "motion-play-btn", playAllMotion && "is-on"],
+            "aria-pressed": String(playAllMotion),
+            on: {
+              click: () => {
+                playAllMotion = !playAllMotion;
+                el.classList.toggle("is-motion-playing", playAllMotion);
+                render(store.get());
+              },
+            },
+          },
+          playAllMotion ? "停止全部動態" : "全部播放預覽",
+        ),
+    );
+  }
+
   function renderStep(state) {
     const stepIndex = domain.steps.findIndex((s) => s.id === state.stepId);
     const step = domain.steps[stepIndex];
@@ -242,6 +340,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
         h("p", { class: "intro" }, multi ? step.hint : lead.intro),
       ),
       step.id === "style" && domain.personalStyle && renderStylePanel(state),
+      renderFilterBar(state, categories),
       categories.map((category, i) => renderCategory(state, category, stepIndex, i, multi)),
       stepNav(state),
     ];
@@ -308,6 +407,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   function render(state) {
     cards = new Map();
     counters = new Map();
+    el.classList.toggle("is-motion-playing", playAllMotion);
     const step = domain.steps.find((s) => s.id === state.stepId);
     const view = state.query.trim() ? renderSearch(state) : step.kind === "start" ? renderStart(state) : renderStep(state);
     mount(el, view);
@@ -317,9 +417,11 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   store.subscribe((state, prev) => {
     const styleChanged = state.styles !== prev.styles || state.recipe.styleId !== prev.recipe.styleId;
     if (state.query !== prev.query) {
+      activeFilter = "all";
       render(state);
       if (!state.query.trim() !== !prev.query.trim()) window.scrollTo({ top: 0 });
     } else if (state.stepId !== prev.stepId) {
+      activeFilter = "all";
       render(state);
       window.scrollTo({ top: 0 });
       el.focus({ preventScroll: true });

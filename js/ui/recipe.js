@@ -5,6 +5,7 @@ import { check, capabilities, SOFT_LIMIT } from "../engine/check.js";
 import { assemble } from "../engine/assemble.js";
 import { currentStyle } from "../state.js";
 import { exportData, encodeShare } from "../persist.js";
+import { createLivePreview } from "./live-preview.js";
 
 const CAPABILITY_TEXT = {
   files: "建立檔案",
@@ -56,6 +57,59 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
   const ix = indexDomain(domain);
   let latest = { output: "", count: 0 };
   let pickedExpanded = false;
+  const livePreview = createLivePreview(actions);
+
+  const bmDialog = h("dialog", { class: "bookmark-dialog", "aria-labelledby": "bm-title" });
+  document.body.append(bmDialog);
+
+  function openBookmarks() {
+    const drawBm = () => {
+      const state = store.get();
+      const all = state.savedRecipes ?? [];
+      const inDomain = all.filter((b) => b.domainId === domain.id);
+      const inp = h("input", { type: "text", placeholder: "輸入收藏名稱（選填，預設使用專案名）", maxlength: "50" });
+      mount(
+        bmDialog,
+        h("div", { class: "pm-head" }, h("h2", { id: "bm-title" }, `靈感收藏（${inDomain.length}）`), h("button", { type: "button", class: "ghost", on: { click: () => bmDialog.close() } }, "關閉")),
+        h(
+          "form",
+          {
+            class: "bm-add",
+            on: {
+              submit: (e) => {
+                e.preventDefault();
+                actions.saveBookmark(inp.value);
+                drawBm();
+              },
+            },
+          },
+          inp,
+          h("button", { type: "submit", class: "solid" }, "收藏目前配方"),
+        ),
+        inDomain.length
+          ? h(
+              "div",
+              { class: "bm-list" },
+              inDomain.map((item) =>
+                h(
+                  "div",
+                  { class: "bm-item" },
+                  h("div", { class: "bm-meta" }, h("strong", {}, item.name), h("span", {}, `${Object.values(item.picks).flat().length} 個模組 · ${item.savedAt || "本機收藏"}`)),
+                  h(
+                    "div",
+                    { class: "bm-acts" },
+                    h("button", { type: "button", class: "solid", on: { click: () => { actions.loadBookmark(item.id); bmDialog.close(); } } }, "套用"),
+                    h("button", { type: "button", class: "text-button", on: { click: () => { actions.deleteBookmark(item.id); drawBm(); } } }, "刪除"),
+                  ),
+                ),
+              ),
+            )
+          : h("p", { class: "empty" }, `目前在「${domain.zh}」還沒有收藏。遇到喜歡的版型、風格或動效組合時，可隨時存下來比較。`),
+      );
+    };
+    drawBm();
+    bmDialog.showModal();
+  }
 
   const copyOutput = async () => toast((await copyText(latest.output)) ? "已複製提示詞，可以貼給任何 AI 了" : "複製失敗，請手動選取文字複製");
   const copyPiece = async (text, label) => toast((await copyText(text)) ? `已${label}，可直接貼上使用` : "複製失敗，請手動選取文字複製");
@@ -202,6 +256,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
         h(
           "span",
           { class: "recipe-tools" },
+          h("button", { type: "button", class: "text-button", on: { click: openBookmarks } }, `收藏 (${(state.savedRecipes ?? []).filter((b) => b.domainId === domain.id).length})`),
           h("button", { type: "button", class: "text-button", on: { click: shareLink } }, "分享連結"),
           h("button", { type: "button", class: "text-button", on: { click: exportRecipe } }, "匯出"),
           h("button", { type: "button", class: "text-button", on: { click: () => fileInput.click() } }, "匯入"),
@@ -249,6 +304,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
             );
           }),
         ),
+      livePreview.renderPanel(domain, state),
       h(
         "section",
         { class: "prompt" },
@@ -297,7 +353,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
     }
     const typing = state.manualText !== null && prev.manualText !== null && state.recipe === prev.recipe && state.styles === prev.styles;
     if (typing) return;
-    if (state.recipe !== prev.recipe || state.styles !== prev.styles || state.manualText !== prev.manualText) render(state);
+    if (state.recipe !== prev.recipe || state.styles !== prev.styles || state.manualText !== prev.manualText || state.savedRecipes !== prev.savedRecipes) render(state);
   });
   render(store.get());
 

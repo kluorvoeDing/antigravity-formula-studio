@@ -1,8 +1,8 @@
 // 使用者操作 → 狀態變更。所有規則都交給 engine 的純函式。
 import { indexDomain, defaultRecipe } from "./engine/domain.js";
-import { toggle, reorder, applyPreset } from "./engine/select.js";
-import { randomRecipe } from "./engine/random.js";
-import { sanitizeStyle, importData, decodeShare } from "./persist.js";
+import { toggle, reorder, applyPreset, sanitize } from "./engine/select.js";
+import { randomRecipe, rerollCategories } from "./engine/random.js";
+import { sanitizeStyle, sanitizeSavedRecipe, importData, decodeShare } from "./persist.js";
 
 export function createActions(store, domain, { toast, confirm, builtinStyles = [] }) {
   const ix = indexDomain(domain);
@@ -100,15 +100,61 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       toast("已擲出一份隨機配方，簡述與個人風格保留不變");
     },
 
+    rerollDimension(categoryIds, label) {
+      const state = store.get();
+      const next = rerollCategories(domain, state.recipe, categoryIds, Math.random, 40, currentStyle(state));
+      store.set({ recipe: next, manualText: null, rev: bump() });
+      toast(`已換一組${label}靈感`);
+    },
+
+    saveBookmark(name) {
+      const state = store.get();
+      const r = state.recipe;
+      const fallback = r.brief.name?.trim() || r.brief.oneLiner?.trim() || `${domain.zh}靈感`;
+      const entry = sanitizeSavedRecipe({
+        id: `bm-${Date.now().toString(36)}`,
+        domainId: domain.id,
+        name: (name ?? "").trim() || fallback,
+        savedAt: new Date().toISOString().slice(0, 10),
+        styleId: r.styleId,
+        brief: r.brief,
+        picks: r.picks,
+      });
+      if (!entry) return null;
+      const savedRecipes = [entry, ...(state.savedRecipes ?? [])].slice(0, 30);
+      store.set({ savedRecipes });
+      toast(`已收藏靈感「${entry.name}」`);
+      return entry;
+    },
+
+    loadBookmark(id) {
+      const state = store.get();
+      const entry = (state.savedRecipes ?? []).find((x) => x.id === id);
+      if (!entry || entry.domainId !== domain.id) return false;
+      const { recipe } = sanitize(domain, { brief: entry.brief, picks: entry.picks, styleId: entry.styleId });
+      if (recipe.styleId && !state.styles.some((s) => s.id === recipe.styleId)) recipe.styleId = null;
+      store.set({ recipe, manualText: null, rev: bump() });
+      toast(`已套用收藏「${entry.name}」`);
+      return true;
+    },
+
+    deleteBookmark(id) {
+      const state = store.get();
+      const entry = (state.savedRecipes ?? []).find((x) => x.id === id);
+      if (!entry) return;
+      store.set({ savedRecipes: (state.savedRecipes ?? []).filter((x) => x.id !== id) });
+      toast(`已刪除收藏「${entry.name}」`);
+    },
+
     /** 匯入匯出檔（已解析的 JSON）。回傳是否成功。 */
     importJson(json) {
-      const result = importData(json, domain, builtinStyles, store.get().styles);
+      const result = importData(json, domain, builtinStyles, store.get().styles, store.get().savedRecipes ?? []);
       if (!result) {
         toast(`這不是配方圖鑑匯出的檔案，或檔案裡沒有「${domain.zh}」的配方`);
         return false;
       }
       if (!confirm("匯入會取代目前的配方與專案簡述，自訂的個人風格會合併。要繼續嗎？")) return false;
-      store.set({ recipe: result.recipe, styles: result.styles, manualText: null, rev: bump() });
+      store.set({ recipe: result.recipe, styles: result.styles, savedRecipes: result.savedRecipes, manualText: null, rev: bump() });
       toast(result.dropped ? `已匯入配方，略過 ${result.dropped} 個無法辨識的項目` : "已匯入配方");
       return true;
     },

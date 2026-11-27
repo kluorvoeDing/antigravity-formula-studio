@@ -48,7 +48,7 @@ UPDATE_GOLDEN=1 node --test "tests/*.test.mjs"   # 模組或範本改動後更�
 ## Git 與部署
 
 - `redesign` 已於 2026-11-16 合併回 `main`（快轉），兩者一致。之後直接在 `main` 開新分支工作即可。舊版保留在標籤 `v2.5`。
-- **正式站目前跑的是 `main` 的內容**（2026-11-16 部署，對應 commit `befefc3`：239 個模組、搜尋、矛盾檢查）：<https://antigravity-formula-studio.vercel.app>
+- **正式站目前跑的是 `main` 的內容**（2026-11-27 部署，對應 commit `64d6e4d`：P6 邏輯修補與結構整理）：<https://antigravity-formula-studio.vercel.app>
 - GitHub **沒有**連動 Vercel。上線靠 CLI：`vercel deploy --prod --yes`。預覽部署（不加 `--prod`）需要登入 Vercel 才看得到。
 - **每次部署到正式站、合併到 `main` 之前，都要先取得使用者明確同意。** 權限機制也會擋下未經同意的正式部署。
 - 退回舊版：`git checkout v2.5` 後 `vercel deploy --prod`，或在 Vercel 後台把上一個正式部署重新 promote。
@@ -97,7 +97,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P3 網頁資料庫擴充到 200+ | 完成（240 個模組、12 個配方）；剩餘的小議題見下 |
 | P4 學習功能 | 完成（2026-11-17） |
 | P5 其他三個主題 | 種子版完成（2026-11-17）：影片 54、圖片 49、Flow 43 個模組 |
-| P6 邏輯修補與結構整理 | 完成（2026-11-27，分支 `p6-fixes`） |
+| P6 邏輯修補與結構整理 | 完成（2026-11-27，合併回 `main` `64d6e4d` 並上線） |
+| P7 網頁靈感引擎與即時合成預覽 | 完成（2026-11-27，分支 `p7-web-studio`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -222,6 +223,15 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **個人風格編輯器修復**：`style-editor.js` 補齊 `fonts.mono`（等寬字體）欄位避免儲存時洗掉，並於 `catalog.js` 字體摘要中顯示；選填色票未勾選時設為 `disabled` 與視覺淡化（`.color-field.is-off`）。
 - **手動改寫防呆**：`main.js` 切換主題（點擊導覽列或變更 hash）前若處於手動編輯模式，先跳確認對話框，取消則保留在原主題與文字。
 - **結構限制調整**：`domain.js` / `check.js` / `random.js` / `catalog.js` 支援 `group.minByPick`，`dashboard`、`web-tool`、`link-in-bio` 頁面區塊下限降為 1；`web.color.high-contrast` 獨立為 `contrast` 分組可與淺色／深色模式疊加；修正 `web.tech.css-modules` 的 `requires` 移除 `sveltekit`；右欄已選清單超過 6 個時可展開／收合；Flow 說明調整為 `Veo 3.1 Lite` 與 `Omni Flash 1.2`。
+
+## P7 收尾（2026-11-27，分支 `p7-web-studio`）
+
+做了什麼：
+
+- **網頁模組擴充（240 → 255）與 4 組新配方**：`02-layout.js` 新增 `canvas-workspace`、`master-detail`、`stacked-cards`、`command-center`（18 種版型）；`05-style.js` 新增 `double-bezel`、`tactile-hardware`、`paper-ink`、`kinetic-poster`、`aurora-mesh`（23 種風格）並新增 `bezel`/`tactile`/`aurora` specimen 預覽特效；`09-motion.js` 新增 `spotlight-border`、`spring-expand`、`scroll-driven-css`、`shared-pill`、`split-curtain`、`kinetic-type-hover`（26 個動態項目）及對應動態預覽場景；`presets.js` 新增 `spatial-workbench`、`tactile-console`、`scrolly-feature`、`knowledge-reader`（共 16 組配方）與 golden 快照。
+- **即時合成預覽舞台（`js/preview/composite.js`、`js/ui/live-preview.js`、`css/composite.css`）**：依當前 `layout × style × color × typography × shape × motion × personalStyle` 即時合成可互動網頁縮圖，支援展開／收合、右欄快速換版型／換風格／換動效，以及「放大體驗」全螢幕視窗（桌機／手機視口切換、分頁滑動指示、游標聚光邊框、展開回彈、重播進場與一鍵收藏）。
+- **分維度重抽與步驟篩選（`js/engine/random.js`、`js/ui/catalog.js`）**：新增 `rerollCategories()`，起點頁與即時預覽提供只重抽「版型」「視覺風格」「動態效果」的按鈕而不覆蓋其他維度；步驟內新增篩選列（全部、已選、動態熱門標籤切換）與動態步驟「全部播放預覽」開關，卡片上的標籤改為點擊即可篩選。
+- **跨主題靈感收藏夾（`js/persist.js`、`js/state.js`、`js/ui/recipe.js`）**：右欄新增「收藏 (N)」按鈕與彈窗（最多 30 筆、寫入 `localStorage` 與 JSON 匯出／匯入），可為整套配方命名收藏、預覽來源與標籤、一鍵載入套用或刪除。
 
 ## 已知的小問題
 

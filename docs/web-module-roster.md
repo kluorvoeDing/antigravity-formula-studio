@@ -1,6 +1,6 @@
 # 網頁主題模組清單
 
-目標 240 個模組。✅ 表示已寫進資料檔（2026-11-16 完成 239 個；2026-11-17 補上 link-list）。
+目標 255 個模組（P3 原 240 個；P7 擴充版型 +4、視覺風格 +5、動態效果 +6）。✅ 表示已寫進資料檔。
 `id` 的完整形式是 `web.<類別>.<slug>`。中英名稱是建議，撰寫時若發現更通行的說法可以調整，但 `slug` 定了就不要改。
 寫法見 `docs/AUTHORING.md`，流程見 `docs/HANDOFF.md` 的「P3」。
 
@@ -19,7 +19,7 @@
 ✅ company 企業形象網站 / Corporate Website
 ✅ waitlist 上線前等候頁 / Waitlist Page
 
-## 02 layout 整體版型（單選，14）
+## 02 layout 整體版型（單選，18）
 
 ✅ single-column 單欄置中 / Single-Column Layout
 ✅ bento-grid 便當格 / Bento Grid
@@ -35,6 +35,10 @@
 ✅ asymmetric 不對稱版面 / Asymmetric Layout
 ✅ scrollytelling 捲動敘事 / Scrollytelling
 ✅ horizontal-scroll 橫向捲動 / Horizontal Scroll Layout
+✅ canvas-workspace 無邊際畫布工作台 / Infinite Canvas
+✅ master-detail 主從雙欄視圖 / Master-Detail Split
+✅ stacked-cards 堆疊抽換卡組 / Sticky Card Stack
+✅ command-center 雙欄即時預覽台 / Dual-Pane Workbench
 
 ## 03 section 頁面區塊（有序複選 3–12，38）
 
@@ -123,7 +127,7 @@
 ✅ copy-button 複製按鈕 / Copy-to-Clipboard Button
 ✅ theme-toggle 主題切換鈕 / Theme Toggle
 
-## 05 style 視覺風格（單選，18）
+## 05 style 視覺風格（單選，23）
 
 ✅ swiss-minimal 瑞士極簡 / Swiss Minimalism
 ✅ neo-brutalism 新粗獷主義 / Neo-Brutalism
@@ -143,6 +147,11 @@
 ✅ bauhaus 包浩斯 / Bauhaus
 ✅ memphis 孟菲斯 / Memphis Design
 ✅ organic 自然有機 / Organic Style
+✅ double-bezel 雙層精工圓角 / Double-Bezel Craft
+✅ tactile-hardware 實體硬體控台 / Tactile Hardware
+✅ paper-ink 溫潤紙本筆記 / Warm Paper & Ink
+✅ kinetic-poster 高反差海報排版 / High-Contrast Poster
+✅ aurora-mesh 微光極光氛圍 / Soft Aurora Mesh
 
 ## 06 typography 字體排印（14）
 
@@ -202,7 +211,7 @@
 ✅ compact-density 緊湊密集 / Compact Density
 ✅ eight-point-grid 8 點格線 / 8-Point Grid
 
-## 09 motion 動態效果（20）
+## 09 motion 動態效果（26）
 
 動態強度 `intensity`（單選）
 ✅ none 不使用動態 / No Motion
@@ -227,6 +236,12 @@
 ✅ smooth-scroll 平滑捲動 / Smooth Scrolling
 ✅ image-hover-zoom 圖片懸停放大 / Image Hover Zoom
 ✅ svg-line-drawing 線條描繪 / SVG Line Drawing
+✅ spotlight-border 游標聚光邊框 / Spotlight Border Glow
+✅ spring-expand 物理彈簧展開 / Spring Physics Expand
+✅ scroll-driven-css CSS 捲動驅動 / Scroll-Driven CSS
+✅ shared-pill 滑動選中指示 / Sliding Active Indicator
+✅ split-curtain 幾何遮罩揭示 / Clip-Path Curtain Reveal
+✅ kinetic-type-hover 文字滾動懸停 / Kinetic Rolling Text
 
 注意：`web.motion.none` 與所有 `effect` 互斥，新增效果時要把它加進 `none` 的 `conflicts`。每個新效果需要一個新的動態預覽（見 HANDOFF「需要新的預覽能力時」）。
 

@@ -111,7 +111,15 @@ button:disabled { opacity: 0.3; cursor: default; }
 .needs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; }
 .needs span { border: 1.5px solid var(--ink); border-radius: 6px; padding: 1px 8px; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
-.tags { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--soft); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; color: var(--soft); }
+.tag-btn { padding: 1px 7px; border-radius: 99px; border: 1px solid var(--faint); font-size: 11.5px; color: var(--soft); }
+.tag-btn:hover, .tag-btn.is-on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chip { padding: 4px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; border: 1.5px solid var(--ink); background: var(--card); }
+.filter-chip:hover, .filter-chip.is-on { background: var(--ink); color: var(--paper); }
+.empty-filter { padding: 16px; border: 2px dashed var(--faint); border-radius: 12px; color: var(--soft); font-size: 14px; }
+.dice-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .add { padding: 9px 18px; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 700; white-space: nowrap; }
 .add:hover { background: var(--hue); color: var(--on-hue); box-shadow: inset 0 0 0 2px var(--on-hue); }
 .card.is-picked { box-shadow: 0 0 0 3px var(--ink); }

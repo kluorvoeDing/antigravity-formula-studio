@@ -102,7 +102,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開 | 完成（2026-11-27，合併回 `main` `5069ea6` 並上線） |
 | P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，合併回 `main` `5afd7f4` 並上線） |
 | P10 預覽點擊摺疊、卡片高度排序對齊、沙盒與匯出完整對應與一鍵解衝突 | 完成（2026-11-27，合併回 `main` `03c9f1d` 並上線） |
-| P11 Phase A 獨立頂層主題「儀表板」完整圖鑑與 SVG 圖表知識庫 | 完成（2026-11-28，分支 `p11-dashboard-guide`；Phase B 待進入儀表板互動沙盒） |
+| P11 Phase A 獨立頂層主題「儀表板」完整圖鑑與 SVG 圖表知識庫 | 完成（2026-11-29，合併回 `main` `bd958fa` 並上線） |
+| P11 Phase B 儀表板專屬互動沙盒與可拖放本機 CSV 單檔 HTML 匯出 | 完成（2026-11-29，分支 `p11-dashboard-sandbox`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -272,6 +273,13 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **圖表選型知識引擎與原生 SVG 圖表渲染器**（`js/preview/charts.js`、`js/ui/catalog.js`）：實作 `chart` 預覽型別（22 種統計圖表原生 CSP 安全 SVG）、按 6 大分析目的分組，每張圖表卡均附「適用資料型態 / 統計判讀重點 / 常見誤用陷阱」（`.stat-guide`）。
 - **數據專屬色階（20 組色票）**：`js/preview/palettes.js` 補齊 `dashboard.color.*` 五種策略（定性分類、單調連續、正負雙向發散、色盲友善科學色、工程安全警戒信號色）各 4 組具名色票，提示詞即時帶出指定色碼。
 - **Phase B 預留規劃**：後續將專為 `dashboard` 實作「儀表板專屬即時合成互動沙盒（4 大場景擬真數據 + 懸停 Tooltip／警戒線）與單檔 CSV 可拖放 HTML 原型匯出」。
+
+## P11 Phase B（2026-11-29，分支 `p11-dashboard-sandbox`）
+
+做了什麼：
+
+- **儀表板專屬互動沙盒（`js/preview/dashboard-sandbox.js`、`css/dashboard-sandbox.css`、`js/ui/live-preview.js`）**：內建 `電池安全測試`、`投資與回撤`、`即時戰情`、`專案排程` 4 大領域擬真範例數據，支援 6 大質感流派表面、20 組數據色票、7 種版型骨架（含多通道垂直同步曲線、2:1 主圖＋事件流、Master-Detail、三層分頁）、跨軌同步十字準星讀數、T=0 對齊、警戒門檻帶、時間窗聚焦、可排序明細表「僅看異常」及點擊列展開右側診斷下鑽抽屜。
+- **可離線拖放本機 CSV / JSON 單檔儀表板匯出（`js/preview/export-dashboard-html.js`、`js/ui/recipe.js`）**：產出零外部依賴單檔 `.html` 原型（嚴格跳脫輸入、零 `innerHTML`），支援直接拖放本機 `.csv`／`.json` 測試記錄檔、超過 1,500 點自動執行峰值保留降採樣、重算 Min/Avg/P95/Max 與自訂警戒線、匯出篩選結果 UTF-8 BOM CSV 及 `@media print` 簡報級列印樣式。
 
 ## 已知的小問題
 

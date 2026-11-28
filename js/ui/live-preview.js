@@ -1,6 +1,7 @@
 // 右欄「即時合成預覽」區塊 ＋ 全螢幕整頁積木互動沙盒視窗。
 import { h, mount } from "./dom.js";
 import { buildCompositeModel, renderCompositePreview } from "../preview/composite.js";
+import { buildDashboardModel, renderDashboardPreview } from "../preview/dashboard-sandbox.js";
 import { currentStyle } from "../state.js";
 
 export function createLivePreview(actions, { onExportHtml = null } = {}) {
@@ -18,11 +19,100 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let lastDomain = null;
   let lastState = null;
 
+  // Dashboard 沙盒互動狀態
+  let datasetOverride = null;
+  let anomalyOnly = false;
+  let showThreshold = true;
+  let normalizeT0 = false;
+  let zoomWindow = false;
+  let sortField = "metric";
+  let sortDir = "desc";
+  let selectedRowId = null;
+  let activeTierTab = 0;
+
   const modal = h("dialog", { class: "preview-modal", "aria-labelledby": "preview-modal-title" });
   document.body.append(modal);
 
   function renderModalContent() {
     if (!lastDomain || !lastState) return;
+    if (lastDomain.id === "dashboard") {
+      const prevScroll = modal.querySelector(".db-stage.is-fullpage")?.scrollTop ?? 0;
+      const m = buildDashboardModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride, datasetOverride });
+      const stage = renderDashboardPreview(m, {
+        compact: false,
+        viewport: modalViewport,
+        anomalyOnly,
+        showThreshold,
+        normalizeT0,
+        zoomWindow,
+        sortField,
+        sortDir,
+        selectedRowId,
+        activeTierTab,
+        onSwitchDataset: (key) => {
+          datasetOverride = key;
+          selectedRowId = null;
+          renderModalContent();
+        },
+        onToggleAnomaly: () => {
+          anomalyOnly = !anomalyOnly;
+          renderModalContent();
+        },
+        onToggleThreshold: () => {
+          showThreshold = !showThreshold;
+          renderModalContent();
+        },
+        onToggleNormalize: () => {
+          normalizeT0 = !normalizeT0;
+          renderModalContent();
+        },
+        onToggleZoom: () => {
+          zoomWindow = !zoomWindow;
+          renderModalContent();
+        },
+        onSort: (field) => {
+          sortDir = sortField === field && sortDir === "desc" ? "asc" : "desc";
+          sortField = field;
+          renderModalContent();
+        },
+        onSelectRow: (id) => {
+          selectedRowId = id;
+          renderModalContent();
+        },
+        onTierTab: (idx) => {
+          activeTierTab = idx;
+          renderModalContent();
+        },
+      });
+      const subText = `${m.labels.purpose} × ${m.labels.layout} × ${m.labels.style} × ${m.labels.color} · ${m.charts.length} 張圖表`;
+      mount(
+        modal,
+        h(
+          "div",
+          { class: "pm-head" },
+          h("div", { class: "pm-title-wrap" }, h("h2", { id: "preview-modal-title" }, "儀表板即時互動沙盒"), h("p", { class: "pm-sub", title: subText }, subText)),
+          h(
+            "div",
+            { class: "pm-tools" },
+            h("button", { type: "button", class: ["ghost", modalViewport === "desktop" && "is-active"], on: { click: () => { modalViewport = "desktop"; renderModalContent(); } } }, "桌面"),
+            h("button", { type: "button", class: ["ghost", modalViewport === "mobile" && "is-active"], on: { click: () => { modalViewport = "mobile"; renderModalContent(); } } }, "手機"),
+            h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["layout"], "版型骨架") } }, "換版型"),
+            h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography"], "質感與色階"); } } }, "換風格"),
+            h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["chart", "analytics"], "統計圖表") } }, "換圖表"),
+            h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = (themeOverride ?? m.colorMode) === "dark" ? "light" : "dark"; renderModalContent(); } } }, "切換亮暗"),
+            onExportHtml && h("button", { type: "button", class: "ghost", on: { click: onExportHtml } }, "下載儀表板 HTML"),
+            h("button", { type: "button", class: "solid", on: { click: () => actions.saveBookmark() } }, "收藏靈感"),
+            h("button", { type: "button", class: "ghost", on: { click: () => modal.close() } }, "關閉"),
+          ),
+        ),
+        h("div", { class: "pm-stage-wrap" }, stage),
+        h("p", { class: "pm-note" }, "註：沙盒即時反應版型骨架、質感流派、數據色階、圖表選型與統計標註；下載後的單檔 HTML 支援直接拖放本機 CSV／JSON 檔案分析與報表列印。"),
+      );
+      const nextStage = modal.querySelector(".db-stage.is-fullpage");
+      if (nextStage && prevScroll > 0) nextStage.scrollTop = prevScroll;
+      return;
+    }
+
     const prevScroll = modal.querySelector(".cp-stage.is-fullpage")?.scrollTop ?? 0;
     const model = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride });
     const stage = renderCompositePreview(model, {
@@ -107,12 +197,44 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   }
 
   function renderPanel(domain, state) {
-    if (domain.id !== "web") return null;
+    if (domain.id !== "web" && domain.id !== "dashboard") return null;
     lastDomain = domain;
     lastState = state;
 
     const host = h("section", { class: "live-preview" });
     const draw = () => {
+      if (lastDomain.id === "dashboard") {
+        const m = buildDashboardModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride, datasetOverride });
+        mount(
+          host,
+          h(
+            "header",
+            { class: "lp-head" },
+            h("h3", {}, "即時合成預覽"),
+            h(
+              "span",
+              { class: "lp-actions" },
+              h("button", { type: "button", class: "text-button", on: { click: () => { renderModalContent(); modal.showModal(); } } }, "放大體驗"),
+              h("button", { type: "button", class: "text-button", on: { click: () => { open = !open; draw(); } } }, open ? "收合" : "展開"),
+            ),
+          ),
+          open && [
+            h(
+              "div",
+              { class: "lp-reroll" },
+              h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["layout"], "版型骨架") } }, "換版型"),
+              h("button", { type: "button", class: "lp-chip-btn", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography"], "質感與色階"); } } }, "換風格"),
+              h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["chart", "analytics"], "統計圖表") } }, "換圖表"),
+              onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
+            ),
+            renderDashboardPreview(m, { compact: true, viewport: "desktop" }),
+            h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.color}`),
+          ],
+        );
+        if (modal.open) renderModalContent();
+        return;
+      }
+
       const m = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride });
       mount(
         host,

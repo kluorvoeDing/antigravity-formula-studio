@@ -7,6 +7,7 @@ import { currentStyle } from "../state.js";
 import { exportData, encodeShare } from "../persist.js";
 import { createLivePreview } from "./live-preview.js";
 import { buildPrototypeHtml } from "../preview/export-html.js";
+import { buildDashboardPrototypeHtml } from "../preview/export-dashboard-html.js";
 
 const CAPABILITY_TEXT = {
   files: "建立檔案",
@@ -60,10 +61,13 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
   let pickedExpanded = false;
   const exportHtmlPrototype = () => {
     const state = store.get();
-    const html = buildPrototypeHtml(domain, state.recipe, currentStyle(state));
+    const isDash = domain.id === "dashboard";
+    const html = isDash
+      ? buildDashboardPrototypeHtml(domain, state.recipe, currentStyle(state))
+      : buildPrototypeHtml(domain, state.recipe, currentStyle(state));
     const name = safeFileName(state.recipe.brief, domain);
-    download(`${name}-prototype.html`, html, "text/html;charset=utf-8");
-    toast("已下載單檔 HTML 骨架原型，雙擊即可在瀏覽器預覽或交給 AI 精修");
+    download(`${name}-${isDash ? "dashboard" : "prototype"}.html`, html, "text/html;charset=utf-8");
+    toast(isDash ? "已下載離線儀表板原型（支援本機拖放 CSV／JSON 繪圖與匯出報告）" : "已下載單檔 HTML 骨架原型，雙擊即可在瀏覽器預覽或交給 AI 精修");
   };
   const livePreview = createLivePreview(actions, { onExportHtml: exportHtmlPrototype });
 

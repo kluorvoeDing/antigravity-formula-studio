@@ -8,6 +8,8 @@ import { assemble } from "../js/engine/assemble.js";
 import { rerollCategories } from "../js/engine/random.js";
 import { buildCompositeModel } from "../js/preview/composite.js";
 import { buildPrototypeHtml } from "../js/preview/export-html.js";
+import { buildDashboardModel } from "../js/preview/dashboard-sandbox.js";
+import { buildDashboardPrototypeHtml } from "../js/preview/export-dashboard-html.js";
 import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
 import { COLOR_PALETTES, parseColorPalette } from "../js/preview/palettes.js";
 import web from "../data/web/index.js";
@@ -502,5 +504,71 @@ test("dashboard 全部 22 張統計圖表均具備 chart 預覽與資料／判�
   for (const mod of chartCat.modules) {
     assert.equal(mod.preview?.kind, "chart", `${mod.id} 應採用 chart 預覽`);
     assert.ok(mod.dataShape && mod.readTip && mod.pitfall, `${mod.id} 必須含 dataShape/readTip/pitfall`);
+  }
+});
+
+test("buildDashboardModel 正確推導版型、質感流派、數據色票與個人風格覆寫", () => {
+  const recipe = applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test");
+  const model = buildDashboardModel(dashboard, recipe, null);
+  assert.equal(model.datasetKey, "lab-safety");
+  assert.equal(model.layoutSlug, "multi-channel");
+  assert.equal(model.styleSlug, "industrial-hud");
+  assert.equal(model.colorMode, "dark");
+  assert.equal(model.charts.length, 6);
+
+  const palRecipe = {
+    ...recipe,
+    colorPalette: "dashboard.color.semantic-safety:safe-lab-paper",
+  };
+  const palModel = buildDashboardModel(dashboard, palRecipe, null);
+  assert.equal(palModel.cssVars["--db-bg"], "#FAF9F6");
+  assert.equal(palModel.cssVars["--db-accent"], "#DC2626");
+  assert.equal(palModel.colorMode, "light");
+
+  const custom = {
+    id: "db-c1",
+    name: "測試研究風格",
+    overrides: ["color", "typography"],
+    colors: { bg: "#10141C", surface: "#171D28", fg: "#E2E8F0", muted: "#94A3B8", accent: "#10B981" },
+    fonts: { display: "Georgia, serif", body: "system-ui, sans-serif", mono: "Menlo, monospace" },
+  };
+  const over = buildDashboardModel(dashboard, recipe, custom);
+  assert.equal(over.cssVars["--db-bg"], "#10141C");
+  assert.equal(over.cssVars["--db-accent"], "#10B981");
+  assert.equal(over.cssVars["--db-font-head"], "Georgia, serif");
+});
+
+test("buildDashboardPrototypeHtml 產生離線單檔 HTML 並支援嚴格跳脫與 CSV 降採樣", () => {
+  const base = applyPreset(dashboard, defaultRecipe(dashboard), "portfolio-quant");
+  const dirty = {
+    ...base,
+    brief: { ...base.brief, name: "<script>xss()</script>投組分析", oneLiner: "回撤 & 測試" },
+  };
+  const html = buildDashboardPrototypeHtml(dashboard, dirty, null);
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(!html.includes("<script>xss()</script>"));
+  assert.ok(html.includes("&lt;script&gt;xss()&lt;/script&gt;投組分析"));
+  assert.ok(!/\.innerHTML|\.outerHTML|insertAdjacentHTML|document\.write\(/.test(html));
+  assert.match(html, /downsampleMinMax/);
+  assert.match(html, /parseCsvText/);
+  assert.match(html, /@media print/);
+});
+
+test("rerollCategories 於 dashboard 維度重抽保持零衝突與零警告", () => {
+  let seed = 77;
+  const rng = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let base = applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test");
+  for (let i = 0; i < 40; i++) {
+    base = rerollCategories(dashboard, base, ["layout"], rng, 40, null);
+    assert.equal(check(dashboard, base, null).length, 0);
+    base = rerollCategories(dashboard, base, ["style", "color", "typography"], rng, 40, null);
+    assert.equal(check(dashboard, base, null).length, 0);
+    base = rerollCategories(dashboard, base, ["chart", "analytics"], rng, 40, null);
+    assert.equal(check(dashboard, base, null).length, 0);
   }
 });

@@ -17,6 +17,7 @@ import { createDrawer } from "./ui/drawer.js";
 // 主題清單：registry 裡有的才能點，其餘標「即將加入」。
 const TOPICS = [
   { id: "web", zh: "網頁生成" },
+  { id: "dashboard", zh: "儀表板" },
   { id: "video", zh: "動態影片" },
   { id: "image", zh: "圖片生成" },
   { id: "flow", zh: "Flow 影片" },

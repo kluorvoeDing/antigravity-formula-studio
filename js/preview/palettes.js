@@ -287,6 +287,136 @@ export const COLOR_PALETTES = {
       tokens: { bg: "#FFFDF5", surface: "#FFFFFF", fg: "#0A0A0A", muted: "#262626", accent: "#B91C1C" },
     },
   ],
+  "dashboard.color.categorical": [
+    {
+      id: "okabe-ito-5",
+      name: "Okabe-Ito 科研五色",
+      colors: [{ hex: "#0072B2", name: "科學藍", share: 22 }, { hex: "#E69F00", name: "琥珀橘", share: 22 }, { hex: "#009E73", name: "葉綠", share: 20 }, { hex: "#D55E00", name: "朱橘", share: 18 }, { hex: "#CC79A7", name: "莓粉", share: 18 }],
+      tokens: { bg: "#F8FAFC", surface: "#FFFFFF", fg: "#0F172A", muted: "#475569", accent: "#0072B2" },
+    },
+    {
+      id: "stripe-cool-4",
+      name: "精工冷調五色",
+      colors: [{ hex: "#2563EB", name: "主藍", share: 28 }, { hex: "#0EA5E9", name: "天青", share: 22 }, { hex: "#10B981", name: "翡翠", share: 20 }, { hex: "#64748B", name: "基準灰", share: 18 }, { hex: "#F59E0B", name: "輔助琥珀", share: 12 }],
+      tokens: { bg: "#F6F8FB", surface: "#FFFFFF", fg: "#0F172A", muted: "#475569", accent: "#2563EB" },
+    },
+    {
+      id: "ft-editorial-5",
+      name: "財經出版五色",
+      colors: [{ hex: "#0F5499", name: "牛津藍", share: 28 }, { hex: "#990F3D", name: "酒紅", share: 22 }, { hex: "#0D7680", name: "孔雀青", share: 20 }, { hex: "#B87C00", name: "古銅金", share: 16 }, { hex: "#593380", name: "深梅", share: 14 }],
+      tokens: { bg: "#FFF1E5", surface: "#FFFFFF", fg: "#1D1D1B", muted: "#5C5852", accent: "#0F5499" },
+    },
+    {
+      id: "terminal-muted-5",
+      name: "戰情降噪五色",
+      colors: [{ hex: "#38BDF8", name: "青藍", share: 24 }, { hex: "#34D399", name: "薄荷綠", share: 22 }, { hex: "#FBBF24", name: "琥珀", share: 20 }, { hex: "#F87171", name: "珊瑚紅", share: 18 }, { hex: "#94A3B8", name: "參考灰", share: 16 }],
+      tokens: { bg: "#0B0F17", surface: "#121826", fg: "#E2E8F0", muted: "#94A3B8", accent: "#38BDF8" },
+    },
+  ],
+  "dashboard.color.sequential": [
+    {
+      id: "seq-ocean-blue",
+      name: "深海單色階",
+      colors: [{ hex: "#EFF6FF", name: "極低值", share: 25 }, { hex: "#93C5FD", name: "中低值", share: 25 }, { hex: "#2563EB", name: "中高值", share: 25 }, { hex: "#1E3A8A", name: "高峰值", share: 25 }],
+      tokens: { bg: "#F8FAFC", surface: "#FFFFFF", fg: "#0F172A", muted: "#475569", accent: "#2563EB" },
+    },
+    {
+      id: "seq-viridis",
+      name: "Viridis 感知均勻階",
+      colors: [{ hex: "#440154", name: "低域靛", share: 25 }, { hex: "#31688E", name: "中藍", share: 25 }, { hex: "#35B779", name: "高綠", share: 25 }, { hex: "#FDE725", name: "極值黃", share: 25 }],
+      tokens: { bg: "#0F172A", surface: "#1E293B", fg: "#F8FAFC", muted: "#94A3B8", accent: "#35B779" },
+    },
+    {
+      id: "seq-thermal-rise",
+      name: "溫升熱度階（電池適用）",
+      colors: [{ hex: "#FEF3C7", name: "常溫", share: 25 }, { hex: "#F59E0B", name: "升溫", share: 25 }, { hex: "#EA580C", name: "高溫", share: 25 }, { hex: "#991B1B", name: "熱失控", share: 25 }],
+      tokens: { bg: "#FFFDF9", surface: "#FFFFFF", fg: "#1C1917", muted: "#57534E", accent: "#EA580C" },
+    },
+    {
+      id: "seq-graphite-ink",
+      name: "石墨出版單色階",
+      colors: [{ hex: "#F3F4F6", name: "一階", share: 25 }, { hex: "#D1D5DB", name: "二階", share: 25 }, { hex: "#6B7280", name: "三階", share: 25 }, { hex: "#111827", name: "最高階", share: 25 }],
+      tokens: { bg: "#FFFFFF", surface: "#F9FAFB", fg: "#111827", muted: "#4B5563", accent: "#111827" },
+    },
+  ],
+  "dashboard.color.diverging": [
+    {
+      id: "div-blue-red",
+      name: "藍灰紅（工程偏差）",
+      colors: [{ hex: "#1D4ED8", name: "負向藍", share: 35 }, { hex: "#F1F5F9", name: "零點中立", share: 30 }, { hex: "#DC2626", name: "正向超標紅", share: 35 }],
+      tokens: { bg: "#F8FAFC", surface: "#FFFFFF", fg: "#0F172A", muted: "#475569", accent: "#1D4ED8" },
+    },
+    {
+      id: "div-teal-orange",
+      name: "青灰橘（無障礙發散）",
+      colors: [{ hex: "#0F766E", name: "正常／偏低", share: 35 }, { hex: "#F3F4F6", name: "基準零點", share: 30 }, { hex: "#D97706", name: "偏高警戒", share: 35 }],
+      tokens: { bg: "#F9FAFB", surface: "#FFFFFF", fg: "#111827", muted: "#4B5563", accent: "#0F766E" },
+    },
+    {
+      id: "div-intl-finance",
+      name: "綠灰紅（國際漲跌）",
+      colors: [{ hex: "#16A34A", name: "正報酬綠", share: 35 }, { hex: "#E5E7EB", name: "持平灰", share: 30 }, { hex: "#DC2626", name: "虧損回撤紅", share: 35 }],
+      tokens: { bg: "#0B0F17", surface: "#111827", fg: "#F3F4F6", muted: "#9CA3AF", accent: "#16A34A" },
+    },
+    {
+      id: "div-tw-finance",
+      name: "紅灰綠（台股金融習慣）",
+      colors: [{ hex: "#DC2626", name: "上漲紅", share: 35 }, { hex: "#E5E7EB", name: "平盤灰", share: 30 }, { hex: "#15803D", name: "下跌綠", share: 35 }],
+      tokens: { bg: "#FFFFFF", surface: "#F8FAFC", fg: "#0F172A", muted: "#475569", accent: "#DC2626" },
+    },
+  ],
+  "dashboard.color.colorblind-safe": [
+    {
+      id: "cb-okabe-ito",
+      name: "Okabe-Ito 無障礙標準",
+      colors: [{ hex: "#0072B2", name: "海藍", share: 25 }, { hex: "#E69F00", name: "橙黃", share: 25 }, { hex: "#009E73", name: "藍綠", share: 25 }, { hex: "#D55E00", name: "磚紅", share: 25 }],
+      tokens: { bg: "#FFFFFF", surface: "#F8FAFC", fg: "#0F172A", muted: "#475569", accent: "#0072B2" },
+    },
+    {
+      id: "cb-paul-tol",
+      name: "Paul Tol 柔和科研",
+      colors: [{ hex: "#4477AA", name: "鈷藍", share: 25 }, { hex: "#66CCEE", name: "天青", share: 25 }, { hex: "#228833", name: "森綠", share: 25 }, { hex: "#EE6677", name: "珊瑚紅", share: 25 }],
+      tokens: { bg: "#FAFAFA", surface: "#FFFFFF", fg: "#18181B", muted: "#52525B", accent: "#4477AA" },
+    },
+    {
+      id: "cb-cividis",
+      name: "Cividis 藍黃雙向階",
+      colors: [{ hex: "#00224E", name: "深海軍", share: 25 }, { hex: "#575D6D", name: "中石板", share: 25 }, { hex: "#A59C74", name: "暖沙", share: 25 }, { hex: "#FEE838", name: "亮金", share: 25 }],
+      tokens: { bg: "#0B1120", surface: "#131C31", fg: "#F1F5F9", muted: "#94A3B8", accent: "#FEE838" },
+    },
+    {
+      id: "cb-ibm-5",
+      name: "IBM 無障礙五色",
+      colors: [{ hex: "#648FFF", name: "天藍", share: 25 }, { hex: "#DC267F", name: "洋紅", share: 25 }, { hex: "#FE6100", name: "亮橘", share: 25 }, { hex: "#FFB000", name: "金黃", share: 25 }],
+      tokens: { bg: "#FFFFFF", surface: "#F4F6F9", fg: "#161616", muted: "#525252", accent: "#648FFF" },
+    },
+  ],
+  "dashboard.color.semantic-safety": [
+    {
+      id: "safe-lab-paper",
+      name: "實驗白底＋紅線警戒",
+      colors: [{ hex: "#475569", name: "基準灰", share: 55 }, { hex: "#059669", name: "合格綠", share: 18 }, { hex: "#D97706", name: "預警琥珀", share: 15 }, { hex: "#DC2626", name: "超標紅", share: 12 }],
+      tokens: { bg: "#FAF9F6", surface: "#FFFFFF", fg: "#1E293B", muted: "#475569", accent: "#DC2626" },
+    },
+    {
+      id: "safe-ops-dark",
+      name: "終端炭黑＋告警紅黃",
+      colors: [{ hex: "#64748B", name: "靜默基準", share: 55 }, { hex: "#10B981", name: "健康綠", share: 15 }, { hex: "#F59E0B", name: "降級黃", share: 15 }, { hex: "#EF4444", name: "告警紅", share: 15 }],
+      tokens: { bg: "#0A0E14", surface: "#111722", fg: "#E2E8F0", muted: "#94A3B8", accent: "#EF4444" },
+    },
+    {
+      id: "safe-hud-cyan",
+      name: "航太儀器青＋異常紅",
+      colors: [{ hex: "#06B6D4", name: "遙測青", share: 50 }, { hex: "#22C55E", name: "安全綠", share: 20 }, { hex: "#EAB308", name: "注意黃", share: 15 }, { hex: "#F43F5E", name: "跳脫紅", share: 15 }],
+      tokens: { bg: "#060B11", surface: "#0D1520", fg: "#E0F2FE", muted: "#7DD3FC", accent: "#06B6D4" },
+    },
+    {
+      id: "safe-high-contrast",
+      name: "高對比現場測試面板",
+      colors: [{ hex: "#111827", name: "濃墨主體", share: 50 }, { hex: "#15803D", name: "Pass 綠", share: 20 }, { hex: "#B45309", name: "Warn 棕", share: 15 }, { hex: "#B91C1C", name: "Fail 紅", share: 15 }],
+      tokens: { bg: "#FFFFFF", surface: "#F9FAFB", fg: "#030712", muted: "#374151", accent: "#B91C1C" },
+    },
+  ],
 };
 
 export function getPalettes(moduleId) {

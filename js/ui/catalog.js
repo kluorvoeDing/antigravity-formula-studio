@@ -136,6 +136,14 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       { class: "card-details", hidden: !isOpen },
       module.aka?.length > 0 && h("p", { class: "aka" }, "又稱：", module.aka.join("、")),
       h("p", { class: "what" }, module.what),
+      (module.dataShape || module.readTip || module.pitfall) &&
+        h(
+          "dl",
+          { class: "stat-guide" },
+          module.dataShape && [h("dt", {}, "適用資料型態"), h("dd", {}, module.dataShape)],
+          module.readTip && [h("dt", {}, "統計判讀重點"), h("dd", {}, module.readTip)],
+          module.pitfall && [h("dt", {}, "常見誤用陷阱"), h("dd", {}, module.pitfall)],
+        ),
       h(
         "div",
         { class: "uses" },

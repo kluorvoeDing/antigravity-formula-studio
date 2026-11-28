@@ -3,7 +3,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import { TAGS, CAPABILITIES, PREVIEW_KINDS, WIRE_PRIMS, PREVIEW_FONTS, MOTION_NAMES, FRAME, LIMITS, BANNED, VAGUE } from "../data/schema.js";
+import { TAGS, CAPABILITIES, PREVIEW_KINDS, WIRE_PRIMS, PREVIEW_FONTS, MOTION_NAMES, FRAME, CHART_KINDS, LIMITS, BANNED, VAGUE } from "../data/schema.js";
 import { FACETS } from "../data/facets.js";
 import { sanitize } from "../js/engine/select.js";
 import { check } from "../js/engine/check.js";
@@ -123,6 +123,17 @@ function checkPreview(errors, where, preview) {
       if (preview.text !== undefined) oneOf("text", FRAME.text);
       if (preview.grid !== undefined && typeof preview.grid !== "boolean") errors.push(`${where}：preview.grid 必須是 true 或 false`);
       break;
+    case "chart":
+      oneOf("type", CHART_KINDS);
+      if (preview.label !== undefined) text("label", 24);
+      if (preview.palette !== undefined) {
+        if (!Array.isArray(preview.palette) || preview.palette.length < 2 || preview.palette.length > 5) {
+          errors.push(`${where}：chart.palette 需為 2–5 個色碼的陣列`);
+        } else {
+          for (const hex of preview.palette) color(hex, "palette");
+        }
+      }
+      break;
     case "tree":
       if (!Array.isArray(preview.lines) || !preview.lines.length || preview.lines.length > 9) errors.push(`${where}：tree 需要 1–9 行`);
       else for (const l of preview.lines) if (typeof l !== "string" || len(l) > 40) errors.push(`${where}：tree 每行需為 40 字以內的字串`);
@@ -180,6 +191,12 @@ function checkModule(errors, module, category, domain, groupIds) {
     if (typeof module.note !== "string") errors.push(`${where}：note 必須是字串`);
     else checkLen(errors, where, "note", module.note, LIMITS.note);
   }
+  for (const field of ["dataShape", "readTip", "pitfall"]) {
+    if (module[field] !== undefined) {
+      if (typeof module[field] !== "string") errors.push(`${where}：${field} 必須是字串`);
+      else checkLen(errors, where, field, module[field], LIMITS[field]);
+    }
+  }
 
   for (const field of ["when", "avoid"]) {
     const list = module[field];
@@ -208,7 +225,7 @@ function checkModule(errors, module, category, domain, groupIds) {
       }
   }
 
-  for (const field of ["prompt", "promptEn", "accept"]) {
+  for (const field of ["prompt", "promptEn", "accept", "dataShape", "readTip", "pitfall"]) {
     if (typeof module[field] !== "string") continue;
     for (const hit of bannedIn(module[field])) errors.push(`${where}：${field} 含禁用字眼 ${hit}`);
   }

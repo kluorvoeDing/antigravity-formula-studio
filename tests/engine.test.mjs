@@ -11,6 +11,7 @@ import { buildPrototypeHtml } from "../js/preview/export-html.js";
 import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
 import { COLOR_PALETTES, parseColorPalette } from "../js/preview/palettes.js";
 import web from "../data/web/index.js";
+import dashboard from "../data/dashboard/index.js";
 
 const domain = makeDomain();
 const pick = (recipe, ...ids) => ids.reduce((r, id) => toggle(domain, r, id).recipe, recipe);
@@ -470,4 +471,36 @@ test("buildPrototypeHtml 依配方輸出完整樣式材質與零依賴動態效�
   assert.match(html, /spring-box/);
   assert.match(html, /IntersectionObserver/);
   assert.match(html, /box-shadow: inset 0 0 0 8px/);
+});
+
+test("dashboard 全部 5 組數據色階具備 4 組有效色票並可寫入提示詞與切換清除", () => {
+  const colorCat = dashboard.categories.find((c) => c.id === "color");
+  assert.equal(colorCat.modules.length, 5);
+  for (const mod of colorCat.modules) {
+    const list = COLOR_PALETTES[mod.id];
+    assert.ok(Array.isArray(list) && list.length === 4, `${mod.id} 應有 4 組建議配色`);
+    for (const p of list) {
+      assert.ok(p.id && p.name && p.tokens?.bg && p.tokens?.fg && p.tokens?.accent);
+      assert.ok(Array.isArray(p.colors) && p.colors.length >= 3);
+      for (const c of p.colors) assert.match(c.hex, /^#[0-9a-fA-F]{6}$/);
+    }
+  }
+  let r = {
+    ...defaultRecipe(dashboard),
+    picks: { ...defaultRecipe(dashboard).picks, color: ["dashboard.color.semantic-safety"] },
+    colorPalette: "dashboard.color.semantic-safety:safe-lab-paper",
+  };
+  const out = assemble(dashboard, r);
+  assert.match(out.text, /實驗白底＋紅線警戒.*#475569.*#DC2626/);
+  const switched = toggle(dashboard, r, "dashboard.color.diverging", { force: true }).recipe;
+  assert.equal(switched.colorPalette, null);
+});
+
+test("dashboard 全部 22 張統計圖表均具備 chart 預覽與資料／判讀／誤用知識", () => {
+  const chartCat = dashboard.categories.find((c) => c.id === "chart");
+  assert.equal(chartCat.modules.length, 22);
+  for (const mod of chartCat.modules) {
+    assert.equal(mod.preview?.kind, "chart", `${mod.id} 應採用 chart 預覽`);
+    assert.ok(mod.dataShape && mod.readTip && mod.pitfall, `${mod.id} 必須含 dataShape/readTip/pitfall`);
+  }
 });

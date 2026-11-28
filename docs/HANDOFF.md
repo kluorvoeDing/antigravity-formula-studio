@@ -2,7 +2,7 @@
 
 給接手這個專案的人或 AI。讀完這份與 `docs/AUTHORING.md` 就能繼續做，不需要回頭翻對話紀錄。
 
-最後更新：2026-11-27。更新這份文件時請同步改這一行與「目前進度」。
+最後更新：2026-11-28。更新這份文件時請同步改這一行與「目前進度」。
 
 ## 這個專案是什麼
 
@@ -101,7 +101,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P7 網頁靈感引擎與即時合成預覽 | 完成（2026-11-27，合併回 `main` `4ab09c8` 並上線） |
 | P8 整頁積木預覽、HTML 骨架匯出與 CSS 原理展開 | 完成（2026-11-27，合併回 `main` `5069ea6` 並上線） |
 | P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，合併回 `main` `5afd7f4` 並上線） |
-| P10 預覽點擊摺疊、卡片高度排序對齊、沙盒與匯出完整對應與一鍵解衝突 | 完成（2026-11-27，分支 `p10-sandbox-parity-ux`） |
+| P10 預覽點擊摺疊、卡片高度排序對齊、沙盒與匯出完整對應與一鍵解衝突 | 完成（2026-11-27，合併回 `main` `03c9f1d` 並上線） |
+| P11 Phase A 獨立頂層主題「儀表板」完整圖鑑與 SVG 圖表知識庫 | 完成（2026-11-28，分支 `p11-dashboard-guide`；Phase B 待進入儀表板互動沙盒） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -262,6 +263,15 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **高對比模式專用配色與色彩優先序修正（`js/preview/palettes.js`、`js/preview/composite.js`）**：補上 `web.color.high-contrast` 4 組 AAA 級具體色票；修正有選「視覺風格」或「高對比模式」時色彩策略／建議配色被蓋掉的問題（同時開高對比時僅強化邊框與字級對比並保留所選配色色調）。
 - **整頁沙盒與單檔 `.html` 特效完整對應（`js/preview/composite.js`、`css/composite.css`、`js/preview/export-html.js`、`js/ui/live-preview.js`）**：沙盒補齊剩餘版型樣式、`alert-banner`／`breadcrumb`／`command-palette`／`theme-toggle`／`progress-bar`／`toast`／`sticky-cta`／`back-to-top` 等元件及進階動態；匯出的單檔 `.html` 骨架同步內建所選風格紋理與零依賴原生 CSS／JS 動效（`marquee`、`scroll-progress`、`scroll-reveal`、`spring-expand`、`spotlight-border`、`cursor-follower`、`magnetic-button`、`count-up` 等）。
 - **一鍵解衝突／超額／滿組替換（`js/state.js`、`js/ui/recipe.js`、`js/engine/random.js`）**：`rerollCategories` 選填群組減為 1 項避免爆量；達上限時列出現已選清單並提供一鍵替換最早項目；右欄警示區對每筆衝突／矛盾／相依／超過 35 項提供「移除「…」」「補選「…」」「一鍵精簡至 35 項內」按鈕。
+
+## P11 Phase A（2026-11-28，分支 `p11-dashboard-guide`）
+
+做了什麼：
+
+- **新增獨立頂層主題「儀表板」**（`data/dashboard/` 12 類別 96 個模組、8 步驟、5 套場景配方與專屬範本）：涵蓋「電池安全性濫用測試分析」「個人投資與資產回撤追蹤」「即時系統與 AI 代理戰情室」「專案進度與團隊產能排程」「高階經營與財務總覽」。
+- **圖表選型知識引擎與原生 SVG 圖表渲染器**（`js/preview/charts.js`、`js/ui/catalog.js`）：實作 `chart` 預覽型別（22 種統計圖表原生 CSP 安全 SVG）、按 6 大分析目的分組，每張圖表卡均附「適用資料型態 / 統計判讀重點 / 常見誤用陷阱」（`.stat-guide`）。
+- **數據專屬色階（20 組色票）**：`js/preview/palettes.js` 補齊 `dashboard.color.*` 五種策略（定性分類、單調連續、正負雙向發散、色盲友善科學色、工程安全警戒信號色）各 4 組具名色票，提示詞即時帶出指定色碼。
+- **Phase B 預留規劃**：後續將專為 `dashboard` 實作「儀表板專屬即時合成互動沙盒（4 大場景擬真數據 + 懸停 Tooltip／警戒線）與單檔 CSV 可拖放 HTML 原型匯出」。
 
 ## 已知的小問題
 

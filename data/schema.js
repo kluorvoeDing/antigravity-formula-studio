@@ -86,9 +86,22 @@ export const TAGS = [
   "中文", "入門", "進階", "版面", "回饋", "輸入", "浮層", "排序篩選",
   // 影片、圖片與 Flow
   "構圖", "鏡頭", "運鏡", "光線", "材質", "攝影", "節奏", "聲音", "字幕", "後製", "敘事結構", "規格", "一致性",
+  // 儀表板與統計分析
+  "儀表板", "趨勢與門檻", "分佈與異常", "比較與排行", "關聯分析", "構成與流向", "時程與合規",
+  "電池測試", "投資量化", "即時戰情", "專案管理", "統計標註", "資料表", "數據色階",
 ];
 
-export const PREVIEW_KINDS = ["wire", "specimen", "type", "palette", "shape", "motion", "tree", "copy", "versus", "frame", "custom"];
+export const PREVIEW_KINDS = ["wire", "specimen", "type", "palette", "shape", "motion", "tree", "copy", "versus", "frame", "chart", "custom"];
+
+// chart 預覽：統計與分析圖表原型（見 js/preview/charts.js）
+export const CHART_KINDS = [
+  "multi-line-sync", "threshold-band", "drawdown", "small-multiples",
+  "box-plot", "histogram", "spc-control", "percentile-fan",
+  "hbar", "waterfall", "pareto", "bullet",
+  "scatter", "heatmap", "batch-overlay",
+  "stacked-bar", "treemap", "sankey",
+  "compliance-matrix", "burndown", "gantt", "calendar-heatmap",
+];
 
 // frame 預覽：畫面比例、景別與主體位置（靜態），供圖片、影片與 Flow 使用
 export const FRAME = {
@@ -125,6 +138,9 @@ export const LIMITS = {
   accept: [10, 90],
   note: [6, 120],
   intro: [10, 120],
+  dataShape: [6, 60],
+  readTip: [10, 90],
+  pitfall: [10, 90],
 };
 
 // 提示詞內容（prompt / accept / 範本固定文字）不得出現的字眼

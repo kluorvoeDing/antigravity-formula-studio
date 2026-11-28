@@ -666,12 +666,23 @@ export function renderCompositePreview(
     : null;
 
   const sidebar = ["sidebar-shell", "sticky-sidebar", "holy-grail", "master-detail"].includes(model.layoutSlug)
-    ? h("aside", { class: "cp-side" }, h("span", { class: "cp-side-item is-on" }, "01 總覽"), h("span", { class: "cp-side-item" }, "02 區塊"), h("span", { class: "cp-side-item" }, "03 設定"))
+    ? model.layoutSlug === "sticky-sidebar"
+      ? h("aside", { class: "cp-side cp-side-toc" }, h("span", { class: "cp-chip" }, "文章目錄"), h("span", { class: "cp-side-item is-on" }, "01 概述與背景"), h("span", { class: "cp-side-item" }, "02 核心規格"), h("span", { class: "cp-side-item" }, "03 實作與驗收"))
+      : model.layoutSlug === "master-detail"
+        ? h("aside", { class: "cp-side cp-side-master" }, h("span", { class: "cp-chip" }, "主項目清單"), h("span", { class: "cp-side-item is-on" }, "#01 主工作項目 ▸"), h("span", { class: "cp-side-item" }, "#02 次要分支"), h("span", { class: "cp-side-item" }, "#03 歷史歸檔"))
+        : h("aside", { class: "cp-side cp-side-app" }, h("span", { class: "cp-side-item is-on" }, "01 總覽"), h("span", { class: "cp-side-item" }, "02 區塊"), h("span", { class: "cp-side-item" }, "03 設定"))
     : null;
 
   const rightRail = ["holy-grail", "command-center"].includes(model.layoutSlug)
-    ? h("aside", { class: "cp-rail" }, h("span", { class: "cp-chip" }, "LIVE OUTPUT"), h("p", { class: "cp-rail-note" }, "設定與區塊順序調整會即時反映於頁面"))
+    ? h("aside", { class: ["cp-rail", model.layoutSlug === "command-center" && "is-wide"] }, h("span", { class: "cp-chip" }, model.layoutSlug === "command-center" ? "COMMAND INSPECTOR" : "LIVE OUTPUT"), h("p", { class: "cp-rail-note" }, model.layoutSlug === "command-center" ? "雙欄即時預覽與參數屬性調整" : "設定與區塊順序調整會即時反映於頁面"))
     : null;
+
+  const layoutHeadStrip =
+    model.layoutSlug === "canvas-workspace"
+      ? h("div", { class: "cp-canvas-bar" }, h("span", { class: "cp-chip" }, "CANVAS TOOLBOX"), h("span", {}, "選取 / 畫筆 / 縮放 100% / 圖層樹"))
+      : model.layoutSlug === "scrollytelling"
+        ? h("div", { class: "cp-scrolly-bar" }, h("span", { class: "cp-chip" }, "SCROLLY NARRATIVE"), h("span", {}, "章節進度：1 / 3（左側故事推進 × 右側固定視窗）"))
+        : null;
 
   const marqueeStrip = hasFx("marquee")
     ? h("div", { class: "cp-marquee", "aria-hidden": "true" }, h("div", { class: "cp-marquee-track" }, "SWISS GRID · DOUBLE BEZEL · 60FPS MOTION · ZERO DEPENDENCY · SWISS GRID · DOUBLE BEZEL · "))
@@ -697,8 +708,8 @@ export function renderCompositePreview(
       { class: stageClasses, style: model.cssVars, on: onPointerMove ? { pointermove: onPointerMove } : null },
       hasFx("scroll-progress") && h("div", { class: "cp-progress", "aria-hidden": "true" }),
       hasFx("cursor-follower") && h("span", { class: "cp-cursor-dot", "aria-hidden": "true" }),
-      h("header", { class: "cp-nav" }, h("span", { class: "cp-brand" }, h("i", { class: "cp-brand-dot" }), model.title), h("span", { class: "cp-nav-links" }, h("span", {}, "功能"), h("span", {}, "案例"), model.sections.length > 0 && h("span", { class: "cp-sec-badge" }, `${model.sections.length} 個區塊`))),
-      h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main" }, hero, marqueeStrip, mainGrid), rightRail),
+      h("header", { class: "cp-nav" }, h("span", { class: "cp-brand" }, h("i", { class: "cp-brand-dot" }), model.title), h("span", { class: "cp-nav-links" }, h("span", {}, model.labels.layout), model.sections.length > 0 && h("span", { class: "cp-sec-badge" }, `${model.sections.length} 個區塊`))),
+      h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main" }, layoutHeadStrip, hero, marqueeStrip, mainGrid), rightRail),
     );
   }
 
@@ -793,7 +804,7 @@ export function renderCompositePreview(
         { class: "cp-cmd-overlay", role: "dialog", "aria-label": "指令面板示範" },
         h("div", { class: "cp-cmd-box" }, h("strong", {}, "⌘K 指令面板示範"), h("span", {}, "快速跳轉到步驟、搜尋模組或套用預設配色"), h("button", { type: "button", class: "cp-util-btn", on: { click: onToggleCmd } }, "關閉 Esc")),
       ),
-    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, marqueeStrip, sectionNodes, springDemo), rightRail),
+    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, layoutHeadStrip, marqueeStrip, sectionNodes, springDemo), rightRail),
     dockBar,
     toastText && h("div", { class: "cp-toast", role: "status" }, toastText),
   );

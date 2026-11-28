@@ -18,6 +18,8 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let modalViewport = "desktop";
   let lastDomain = null;
   let lastState = null;
+  let feedbackTimer = 0;
+  let resetScroll = false;
 
   // Dashboard 沙盒互動狀態
   let datasetOverride = null;
@@ -31,7 +33,26 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let activeTierTab = 0;
 
   const modal = h("dialog", { class: "preview-modal", "aria-labelledby": "preview-modal-title" });
+  const feedbackEl = h("div", { class: "pm-feedback", role: "status", hidden: true });
   document.body.append(modal);
+
+  function showFeedback(msg) {
+    feedbackEl.textContent = msg;
+    feedbackEl.hidden = !msg;
+    clearTimeout(feedbackTimer);
+    if (msg) {
+      feedbackTimer = setTimeout(() => {
+        feedbackEl.hidden = true;
+      }, 2400);
+    }
+  }
+
+  function runReroll(cats, lbl, { resetTheme = false, toTop = false } = {}) {
+    if (resetTheme) themeOverride = null;
+    if (toTop) resetScroll = true;
+    const info = actions.rerollDimension(cats, lbl);
+    if (info?.message) showFeedback(info.message);
+  }
 
   function renderModalContent() {
     if (!lastDomain || !lastState) return;
@@ -96,20 +117,22 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
             { class: "pm-tools" },
             h("button", { type: "button", class: ["ghost", modalViewport === "desktop" && "is-active"], on: { click: () => { modalViewport = "desktop"; renderModalContent(); } } }, "桌面"),
             h("button", { type: "button", class: ["ghost", modalViewport === "mobile" && "is-active"], on: { click: () => { modalViewport = "mobile"; renderModalContent(); } } }, "手機"),
-            h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["layout"], "版型骨架") } }, "換版型"),
-            h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography"], "質感與色階"); } } }, "換風格"),
-            h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["chart", "analytics"], "統計圖表") } }, "換圖表"),
-            h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = (themeOverride ?? m.colorMode) === "dark" ? "light" : "dark"; renderModalContent(); } } }, "切換亮暗"),
+            h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["layout"], "版型骨架", { toTop: true }) } }, "換版型"),
+            h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["style", "color", "typography"], "質感與色階", { resetTheme: true }) } }, "換風格"),
+            h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["chart", "analytics"], "統計圖表") } }, "換圖表"),
+            h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = (themeOverride ?? m.colorMode) === "dark" ? "light" : "dark"; renderModalContent(); showFeedback(`已切換為${themeOverride === "dark" ? "深色" : "淺色"}模式預覽`); } } }, "切換亮暗"),
             onExportHtml && h("button", { type: "button", class: "ghost", on: { click: onExportHtml } }, "下載儀表板 HTML"),
-            h("button", { type: "button", class: "solid", on: { click: () => actions.saveBookmark() } }, "收藏靈感"),
+            h("button", { type: "button", class: "solid", on: { click: () => { actions.saveBookmark(); showFeedback("已收藏目前配方至靈感夾"); } } }, "收藏靈感"),
             h("button", { type: "button", class: "ghost", on: { click: () => modal.close() } }, "關閉"),
           ),
         ),
+        feedbackEl,
         h("div", { class: "pm-stage-wrap" }, stage),
         h("p", { class: "pm-note" }, "註：沙盒即時反應版型骨架、質感流派、數據色階、圖表選型與統計標註；下載後的單檔 HTML 支援直接拖放本機 CSV／JSON 檔案分析與報表列印。"),
       );
       const nextStage = modal.querySelector(".db-stage.is-fullpage");
-      if (nextStage && prevScroll > 0) nextStage.scrollTop = prevScroll;
+      if (nextStage) nextStage.scrollTop = resetScroll ? 0 : prevScroll;
+      resetScroll = false;
       return;
     }
 
@@ -180,20 +203,22 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
           { class: "pm-tools" },
           h("button", { type: "button", class: ["ghost", modalViewport === "desktop" && "is-active"], on: { click: () => { modalViewport = "desktop"; renderModalContent(); } } }, "桌面"),
           h("button", { type: "button", class: ["ghost", modalViewport === "mobile" && "is-active"], on: { click: () => { modalViewport = "mobile"; renderModalContent(); } } }, "手機"),
-          h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["layout"], "版型") } }, "換版型"),
-          h("button", { type: "button", class: "ghost", on: { click: () => { themeOverride = null; actions.rerollDimension(["style", "color", "typography", "shape"], "視覺風格"); } } }, "換風格"),
-          h("button", { type: "button", class: "ghost", on: { click: () => actions.rerollDimension(["motion"], "動態效果") } }, "換動效"),
-          h("button", { type: "button", class: "ghost", on: { click: replay } }, "重播進場"),
+          h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["layout"], "版型", { toTop: true }) } }, "換版型"),
+          h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["style", "color", "typography", "shape"], "視覺風格", { resetTheme: true }) } }, "換風格"),
+          h("button", { type: "button", class: "ghost", on: { click: () => runReroll(["motion"], "動態效果") } }, "換動效"),
+          h("button", { type: "button", class: "ghost", on: { click: () => { replay(); showFeedback("已重播進場動畫"); } } }, "重播進場"),
           onExportHtml && h("button", { type: "button", class: "ghost", on: { click: onExportHtml } }, "下載 HTML 骨架"),
-          h("button", { type: "button", class: "solid", on: { click: () => actions.saveBookmark() } }, "收藏靈感"),
+          h("button", { type: "button", class: "solid", on: { click: () => { actions.saveBookmark(); showFeedback("已收藏目前配方至靈感夾"); } } }, "收藏靈感"),
           h("button", { type: "button", class: "ghost", on: { click: () => modal.close() } }, "關閉"),
         ),
       ),
+      feedbackEl,
       h("div", { class: "pm-stage-wrap" }, stage),
       h("p", { class: "pm-note" }, "註：版型、頁面區塊順序、風格、具體配色、字體、形狀、動效與互動元件會即時反映於此；SEO、分析、後端框架與效能規範會寫入右欄提示詞。"),
     );
     const nextStage = modal.querySelector(".cp-stage.is-fullpage");
-    if (nextStage && prevScroll > 0) nextStage.scrollTop = prevScroll;
+    if (nextStage) nextStage.scrollTop = resetScroll ? 0 : prevScroll;
+    resetScroll = false;
   }
 
   function renderPanel(domain, state) {

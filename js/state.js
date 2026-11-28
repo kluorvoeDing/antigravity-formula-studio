@@ -1,8 +1,8 @@
 // 使用者操作 → 狀態變更。所有規則都交給 engine 的純函式。
 import { indexDomain, defaultRecipe, allPicked, picksInGroup, effectiveMin } from "./engine/domain.js";
 import { toggle, reorder, applyPreset, sanitize } from "./engine/select.js";
-import { randomRecipe, rerollCategories } from "./engine/random.js";
-import { SOFT_LIMIT } from "./engine/check.js";
+import { randomRecipe, rerollCategories, shuffle } from "./engine/random.js";
+import { SOFT_LIMIT, check } from "./engine/check.js";
 import { sanitizeStyle, sanitizeSavedRecipe, importData, decodeShare } from "./persist.js";
 import { findPalette } from "./preview/palettes.js";
 
@@ -11,6 +11,7 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
   const name = (id) => ix.modules.get(id)?.module.zh ?? id;
   const setRecipe = (recipe) => store.set({ recipe });
   const bump = () => store.get().rev + 1;
+  const rerollDecks = new Map();
 
   return {
     goStep(stepId) {
@@ -56,6 +57,7 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
     usePreset(presetId) {
       const preset = domain.presets.find((p) => p.id === presetId);
       if (!preset) return;
+      rerollDecks.clear();
       store.set({ recipe: applyPreset(domain, store.get().recipe, presetId), rev: bump() });
       toast(`已套用配方「${preset.zh}」`);
     },
@@ -71,6 +73,7 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
 
     resetRecipe() {
       if (!confirm("要清空目前的配方與專案簡述嗎？這個動作無法復原。")) return;
+      rerollDecks.clear();
       store.set({ recipe: defaultRecipe(domain), manualText: null, rev: bump() });
       toast("已清空配方");
     },
@@ -128,22 +131,59 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
 
     rollDice() {
       const { recipe } = store.get();
+      rerollDecks.clear();
       store.set({ recipe: randomRecipe(domain, recipe), manualText: null, rev: bump() });
       toast("已擲出一份隨機配方，簡述與個人風格保留不變");
     },
 
     rerollDimension(categoryIds, label) {
       const state = store.get();
-      const next = rerollCategories(domain, state.recipe, categoryIds, Math.random, 40, currentStyle(state));
+      const style = currentStyle(state);
+      const singleCat = categoryIds.length === 1 ? ix.categories.get(categoryIds[0]) : null;
+      if (singleCat && singleCat.groups.length === 1 && singleCat.groups[0].mode === "one") {
+        const catId = singleCat.id;
+        const allIds = singleCat.modules.map((m) => m.id);
+        const curId = state.recipe.picks[catId]?.[0] ?? null;
+        let deck = rerollDecks.get(catId);
+        if (!deck || deck.queue.length === 0) {
+          const others = shuffle(allIds.filter((id) => id !== curId));
+          deck = { queue: curId ? [...others, curId] : others, total: allIds.length };
+          rerollDecks.set(catId, deck);
+        }
+        const baseClean = { ...state.recipe, picks: { ...state.recipe.picks, [catId]: [] } };
+        const baseIssues = check(domain, baseClean, style).length;
+        let chosenIdx = deck.queue.findIndex((id) => {
+          if (id === curId) return false;
+          const cand = { ...state.recipe, picks: { ...state.recipe.picks, [catId]: [id] } };
+          return check(domain, cand, style).length <= baseIssues;
+        });
+        if (chosenIdx < 0) chosenIdx = deck.queue.findIndex((id) => id !== curId);
+        if (chosenIdx < 0) chosenIdx = 0;
+        const [pickedId] = deck.queue.splice(chosenIdx, 1);
+        const stepNum = deck.total - deck.queue.length;
+        const nextRecipe = { ...state.recipe, picks: { ...state.recipe.picks, [catId]: [pickedId] } };
+        store.set({ recipe: nextRecipe, manualText: null, rev: bump() });
+        const pickedText = name(pickedId);
+        const stepText = `${stepNum}/${deck.total}`;
+        const message = `已切換${label}：「${pickedText}」（${stepText}）`;
+        toast(message);
+        return { label, pickedId, pickedText, stepText, message };
+      }
+
+      const next = rerollCategories(domain, state.recipe, categoryIds, Math.random, 40, style);
       store.set({ recipe: next, manualText: null, rev: bump() });
-      toast(`已換一組${label}靈感`);
+      const firstId = next.picks[categoryIds[0]]?.[0] ?? null;
+      const pickedText = firstId ? name(firstId) : label;
+      const message = `已換一組${label}：「${pickedText}」`;
+      toast(message);
+      return { label, pickedId: firstId, pickedText, stepText: "", message };
     },
 
     trimToLimit(limit = SOFT_LIMIT) {
       let recipe = store.get().recipe;
       const before = allPicked(recipe).filter((id) => ix.modules.has(id)).length;
       if (before <= limit) return 0;
-      const priority = ["quality", "anti-slop", "media", "component", "shape", "typography", "motion", "section"];
+      const priority = ["quality", "anti-slop", "media", "component", "shape", "typography", "motion", "table", "explore", "analytics", "delivery", "chart", "kpi", "section"];
       let removed = 0;
       for (const catId of priority) {
         const cat = ix.categories.get(catId);

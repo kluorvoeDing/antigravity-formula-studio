@@ -8,8 +8,10 @@ import { assemble } from "../js/engine/assemble.js";
 import { rerollCategories } from "../js/engine/random.js";
 import { buildCompositeModel } from "../js/preview/composite.js";
 import { buildPrototypeHtml } from "../js/preview/export-html.js";
-import { buildDashboardModel } from "../js/preview/dashboard-sandbox.js";
+import { buildDashboardModel, DASHBOARD_DATASETS } from "../js/preview/dashboard-sandbox.js";
 import { buildDashboardPrototypeHtml } from "../js/preview/export-dashboard-html.js";
+import { createActions } from "../js/state.js";
+import { createStore } from "../js/store.js";
 import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
 import { COLOR_PALETTES, parseColorPalette } from "../js/preview/palettes.js";
 import web from "../data/web/index.js";
@@ -571,4 +573,51 @@ test("rerollCategories 於 dashboard 維度重抽保持零衝突與零警告", (
     base = rerollCategories(dashboard, base, ["chart", "analytics"], rng, 40, null);
     assert.equal(check(dashboard, base, null).length, 0);
   }
+});
+
+test("rerollDimension 連續抽換版型在 dashboard(7) 與 web(18) 皆一輪無重複且零衝突", () => {
+  const dashStore = createStore({ domainId: "dashboard", stepId: "start", recipe: applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test"), styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
+  const dashAct = createActions(dashStore, dashboard, { toast: () => {}, confirm: () => true });
+  const seenDash = new Set();
+  for (let i = 0; i < 7; i++) {
+    const res = dashAct.rerollDimension(["layout"], "版型骨架");
+    assert.ok(res?.pickedId);
+    seenDash.add(res.pickedId);
+    assert.equal(check(dashboard, dashStore.get().recipe, null).length, 0);
+  }
+  assert.equal(seenDash.size, 7);
+
+  const webStore = createStore({ domainId: "web", stepId: "start", recipe: applyPreset(web, defaultRecipe(web), "saas-landing"), styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
+  const webAct = createActions(webStore, web, { toast: () => {}, confirm: () => true });
+  const seenWeb = new Set();
+  for (let i = 0; i < 18; i++) {
+    const res = webAct.rerollDimension(["layout"], "版型");
+    assert.ok(res?.pickedId);
+    seenWeb.add(res.pickedId);
+    assert.equal(check(web, webStore.get().recipe, null).length, 0);
+  }
+  assert.equal(seenWeb.size, 18);
+});
+
+test("portfolio-quant 淨值目標線與回撤警戒區語意正確且 trimToLimit 支援 dashboard", () => {
+  const port = DASHBOARD_DATASETS["portfolio-quant"];
+  assert.equal(port.tracks[0].thresholdKind, "target");
+  assert.equal(port.tracks[1].thresholdKind, "lower-danger");
+
+  // 構造超過 35 個模組的 dashboard 配方並驗證 trimToLimit(35)
+  let r = applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test");
+  for (const id of [
+    "dashboard.chart.waterfall",
+    "dashboard.chart.heatmap",
+    "dashboard.analytics.quantile-bands",
+    "dashboard.analytics.baseline-norm",
+    "dashboard.table.conditional-cells",
+    "dashboard.table.row-expand",
+  ]) {
+    r = toggle(dashboard, r, id, { force: true }).recipe;
+  }
+  const store = createStore({ domainId: "dashboard", stepId: "start", recipe: r, styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
+  const act = createActions(store, dashboard, { toast: () => {}, confirm: () => true });
+  assert.ok(act.trimToLimit(35) > 0);
+  assert.equal(check(dashboard, store.get().recipe, null).length, 0);
 });

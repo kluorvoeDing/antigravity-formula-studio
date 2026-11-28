@@ -103,7 +103,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P9 介面精簡、可摺疊卡片、風格擴充與具體配色選擇 | 完成（2026-11-27，合併回 `main` `5afd7f4` 並上線） |
 | P10 預覽點擊摺疊、卡片高度排序對齊、沙盒與匯出完整對應與一鍵解衝突 | 完成（2026-11-27，合併回 `main` `03c9f1d` 並上線） |
 | P11 Phase A 獨立頂層主題「儀表板」完整圖鑑與 SVG 圖表知識庫 | 完成（2026-11-29，合併回 `main` `bd958fa` 並上線） |
-| P11 Phase B 儀表板專屬互動沙盒與可拖放本機 CSV 單檔 HTML 匯出 | 完成（2026-11-29，分支 `p11-dashboard-sandbox`） |
+| P11 Phase B 儀表板專屬互動沙盒與可拖放本機 CSV 單檔 HTML 匯出 | 完成（2026-11-29，合併回 `main` `07c0758` 並上線） |
+| P12 換版型輪換防重複、全版型骨架視覺差異補齊與門檻語意修正 | 完成（2026-11-29，分支 `p12-layout-parity-polish`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -280,6 +281,14 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 
 - **儀表板專屬互動沙盒（`js/preview/dashboard-sandbox.js`、`css/dashboard-sandbox.css`、`js/ui/live-preview.js`）**：內建 `電池安全測試`、`投資與回撤`、`即時戰情`、`專案排程` 4 大領域擬真範例數據，支援 6 大質感流派表面、20 組數據色票、7 種版型骨架（含多通道垂直同步曲線、2:1 主圖＋事件流、Master-Detail、三層分頁）、跨軌同步十字準星讀數、T=0 對齊、警戒門檻帶、時間窗聚焦、可排序明細表「僅看異常」及點擊列展開右側診斷下鑽抽屜。
 - **可離線拖放本機 CSV / JSON 單檔儀表板匯出（`js/preview/export-dashboard-html.js`、`js/ui/recipe.js`）**：產出零外部依賴單檔 `.html` 原型（嚴格跳脫輸入、零 `innerHTML`），支援直接拖放本機 `.csv`／`.json` 測試記錄檔、超過 1,500 點自動執行峰值保留降採樣、重算 Min/Avg/P95/Max 與自訂警戒線、匯出篩選結果 UTF-8 BOM CSV 及 `@media print` 簡報級列印樣式。
+
+## P12 收尾（2026-11-29，分支 `p12-layout-parity-polish`）
+
+做了什麼：
+
+- **無重複版型抽換與精簡優先序（`js/state.js`）**：`rerollDimension()` 對單一單選維度（`layout`）改採無放回洗牌牌組（`rerollDecks`），保證 `dashboard` 連續 7 次與 `web` 連續 18 次抽換皆一輪不重複且顯著切換名稱；`trimToLimit()` 補齊 `dashboard` 全部選填類別。
+- **7 種儀表板版型與 18 種網頁版型全面實作結構差異（`js/preview/dashboard-sandbox.js`、`css/dashboard-sandbox.css`、`js/preview/composite.js`、`css/composite.css`）**：`dashboard` 全數 7 種骨架於全螢幕沙盒與右欄縮圖皆呈不同結構（`modular-bento` 8:4 拼格、`single-viewport-wall` 三欄單屏牆、`multi-channel` 遙測窄條＋垂直同步示波軌、`f-hierarchy` 7:3 焦點配置等）；`web` 區分 `sidebar-shell` / `sticky-sidebar` / `master-detail` / `command-center` / `scrollytelling` / `canvas-workspace` 等側欄與格線結構。
+- **門檻圖例語意修正與彈窗內建回饋條（`js/preview/dashboard-sandbox.js`、`js/preview/export-dashboard-html.js`、`js/ui/live-preview.js`）**：區分 `upper-danger`（紅帶在上方）、`lower-danger`（紅帶在下方，如水下回撤）與 `target`（綠虛線目標值，如投組淨值 135pts 不再畫紅區）；彈窗頂層加入 `.pm-feedback` 即時切換通知條並於切換版型時捲軸回頂。
 
 ## 已知的小問題
 

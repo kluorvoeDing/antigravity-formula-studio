@@ -38,9 +38,9 @@ export const DASHBOARD_DATASETS = {
     eventIdx: 3,
     eventLabel: "T0=30s 針刺貫穿",
     tracks: [
-      { id: "temp", name: "表面溫度", unit: "°C", threshold: 130, min: 20, max: 180, values: [25.4, 26.1, 27.8, 42.5, 98.4, 148.2, 164.2, 156.8, 141.0, 124.5, 108.2, 95.6] },
-      { id: "volt", name: "開路電壓", unit: "V", threshold: null, min: 0, max: 4.5, values: [4.18, 4.17, 4.16, 3.82, 1.45, 0.62, 0.24, 0.18, 0.16, 0.15, 0.15, 0.14] },
-      { id: "press", name: "殼體壓力", unit: "MPa", threshold: 1.3, min: 0, max: 1.7, values: [0.12, 0.13, 0.15, 0.34, 0.92, 1.38, 1.42, 1.31, 1.14, 0.95, 0.82, 0.74] },
+      { id: "temp", name: "表面溫度", unit: "°C", threshold: 130, thresholdKind: "upper-danger", thresholdLabel: "危險上限 130°C", min: 20, max: 180, values: [25.4, 26.1, 27.8, 42.5, 98.4, 148.2, 164.2, 156.8, 141.0, 124.5, 108.2, 95.6] },
+      { id: "volt", name: "開路電壓", unit: "V", threshold: null, thresholdKind: null, thresholdLabel: "", min: 0, max: 4.5, values: [4.18, 4.17, 4.16, 3.82, 1.45, 0.62, 0.24, 0.18, 0.16, 0.15, 0.15, 0.14] },
+      { id: "press", name: "殼體壓力", unit: "MPa", threshold: 1.3, thresholdKind: "upper-danger", thresholdLabel: "上限 1.3 MPa", min: 0, max: 1.7, values: [0.12, 0.13, 0.15, 0.34, 0.92, 1.38, 1.42, 1.31, 1.14, 0.95, 0.82, 0.74] },
     ],
     events: [
       { time: "T+00:40", msg: "CELL-B04 針刺後溫升 dT/dt 達 2.85°C/s", level: "fail" },
@@ -72,8 +72,8 @@ export const DASHBOARD_DATASETS = {
     eventIdx: 5,
     eventLabel: "6月 季末再平衡",
     tracks: [
-      { id: "nav", name: "累計淨值指數", unit: "pts", threshold: 135, min: 95, max: 145, values: [100.0, 104.2, 108.6, 102.4, 96.8, 105.1, 114.6, 119.2, 116.4, 124.8, 131.5, 138.4] },
-      { id: "dd", name: "水下回撤幅度", unit: "%", threshold: -10, min: -16, max: 0, values: [0, 0, 0, -5.7, -14.2, -6.4, 0, 0, -2.3, 0, 0, 0] },
+      { id: "nav", name: "累計淨值指數", unit: "pts", threshold: 135, thresholdKind: "target", thresholdLabel: "年度目標 135pts", min: 95, max: 145, values: [100.0, 104.2, 108.6, 102.4, 96.8, 105.1, 114.6, 119.2, 116.4, 124.8, 131.5, 138.4] },
+      { id: "dd", name: "水下回撤幅度", unit: "%", threshold: -10, thresholdKind: "lower-danger", thresholdLabel: "回撤警戒 -10%", min: -16, max: 0, values: [0, 0, 0, -5.7, -14.2, -6.4, 0, 0, -2.3, 0, 0, 0] },
     ],
     events: [
       { time: "5月", msg: "科技權重過高觸發單月 -14.2% 回撤", level: "fail" },
@@ -104,8 +104,8 @@ export const DASHBOARD_DATASETS = {
     eventIdx: 7,
     eventLabel: "v2.8.4 模型權重切換",
     tracks: [
-      { id: "p95", name: "P95 延遲", unit: "ms", threshold: 500, min: 150, max: 650, values: [220, 235, 248, 290, 340, 420, 565, 610, 480, 435, 412, 368] },
-      { id: "err", name: "錯誤率", unit: "%", threshold: 1.0, min: 0, max: 3.0, values: [0.18, 0.21, 0.24, 0.45, 0.85, 1.42, 2.58, 2.40, 1.84, 1.12, 0.72, 0.48] },
+      { id: "p95", name: "P95 延遲", unit: "ms", threshold: 500, thresholdKind: "upper-danger", thresholdLabel: "SLA 上限 500ms", min: 150, max: 650, values: [220, 235, 248, 290, 340, 420, 565, 610, 480, 435, 412, 368] },
+      { id: "err", name: "錯誤率", unit: "%", threshold: 1.0, thresholdKind: "upper-danger", thresholdLabel: "告警 1.0%", min: 0, max: 3.0, values: [0.18, 0.21, 0.24, 0.45, 0.85, 1.42, 2.58, 2.40, 1.84, 1.12, 0.72, 0.48] },
     ],
     events: [
       { time: "2m 前", msg: "agent-planner 觸發逾時重試（504 Gateway）", level: "fail" },
@@ -135,8 +135,8 @@ export const DASHBOARD_DATASETS = {
     eventIdx: 8,
     eventLabel: "今日進度檢查點",
     tracks: [
-      { id: "rem", name: "實際剩餘點數", unit: "pts", threshold: 36, min: 0, max: 105, values: [100, 94, 88, 78, 70, 66, 54, 48, 42, 34, 28, 24] },
-      { id: "ideal", name: "理想基準線", unit: "pts", threshold: null, min: 0, max: 105, values: [100, 91, 82, 73, 64, 55, 45, 36, 27, 18, 9, 0] },
+      { id: "rem", name: "實際剩餘點數", unit: "pts", threshold: 36, thresholdKind: "upper-danger", thresholdLabel: "警戒 36pts", min: 0, max: 105, values: [100, 94, 88, 78, 70, 66, 54, 48, 42, 34, 28, 24] },
+      { id: "ideal", name: "理想基準線", unit: "pts", threshold: null, thresholdKind: null, thresholdLabel: "", min: 0, max: 105, values: [100, 91, 82, 73, 64, 55, 45, 36, 27, 18, 9, 0] },
     ],
     events: [
       { time: "D9 · 今日", msg: "過充測試排隊堵塞導致剩餘點高於理想線 6 pts", level: "fail" },
@@ -307,7 +307,7 @@ function sparkPolyline(vals, stroke) {
   ]);
 }
 
-function renderInteractiveTracks(model, opts) {
+function renderInteractiveTracks(model, opts, trackLimit = null) {
   const ds = model.dataset;
   const normalize = Boolean(opts.normalizeT0);
   const showThreshold = opts.showThreshold !== false;
@@ -316,8 +316,8 @@ function renderInteractiveTracks(model, opts) {
   const startIdx = zoomWindow ? Math.max(0, ds.eventIdx - 2) : 0;
   const endIdx = zoomWindow ? Math.min(ds.times.length - 1, ds.eventIdx + 5) : ds.times.length - 1;
   const times = ds.times.slice(startIdx, endIdx + 1);
-  const isStacked = model.layoutSlug === "multi-channel" || ds.tracks.length >= 2;
-  const tracks = isStacked ? ds.tracks : [ds.tracks[0]];
+  const baseTracks = ds.tracks.length >= 2 ? ds.tracks : [ds.tracks[0]];
+  const tracks = typeof trackLimit === "number" ? baseTracks.slice(0, trackLimit) : baseTracks;
 
   const readout = h("div", { class: "db-xhair-readout" });
   const xhairs = [];
@@ -352,6 +352,8 @@ function renderInteractiveTracks(model, opts) {
     const coords = slice.map((val, i) => [36 + (i / Math.max(1, slice.length - 1)) * 392, toY(val)]);
     const pts = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const thY = !normalize && tr.threshold !== null ? toY(tr.threshold) : null;
+    const thKind = tr.thresholdKind || (tr.threshold !== null && tr.threshold < 0 ? "lower-danger" : "upper-danger");
+    const thLabel = tr.thresholdLabel || `${thKind === "target" ? "目標" : "上限"} ${tr.threshold}${tr.unit}`;
     const evtLocal = ds.eventIdx - startIdx;
     const evtX = evtLocal >= 0 && evtLocal < slice.length ? 36 + (evtLocal / Math.max(1, slice.length - 1)) * 392 : null;
     const xhair = svg("line", { x1: 0, y1: 10, x2: 0, y2: 86, class: "db-xhair-line" });
@@ -362,11 +364,18 @@ function renderInteractiveTracks(model, opts) {
       svg("line", { x1: 36, y1: 49, x2: 428, y2: 49, class: "db-axis is-faint" }),
     ];
     if (showThreshold && thY !== null && thY >= 10 && thY <= 84) {
-      if (tr.threshold >= 0) {
+      if (thKind === "upper-danger") {
         children.push(svg("rect", { x: 36, y: 12, width: 392, height: Math.max(0, thY - 12), class: "db-danger-band" }));
+        children.push(svg("line", { x1: 36, y1: thY.toFixed(1), x2: 428, y2: thY.toFixed(1), class: "db-th-line" }));
+        children.push(svg("text", { x: 426, y: Math.max(20, thY - 3).toFixed(1), "text-anchor": "end", class: "db-svg-th" }, thLabel));
+      } else if (thKind === "lower-danger") {
+        children.push(svg("rect", { x: 36, y: thY.toFixed(1), width: 392, height: Math.max(0, 82 - thY), class: "db-danger-band" }));
+        children.push(svg("line", { x1: 36, y1: thY.toFixed(1), x2: 428, y2: thY.toFixed(1), class: "db-th-line" }));
+        children.push(svg("text", { x: 426, y: Math.max(20, thY - 3).toFixed(1), "text-anchor": "end", class: "db-svg-th" }, thLabel));
+      } else if (thKind === "target") {
+        children.push(svg("line", { x1: 36, y1: thY.toFixed(1), x2: 428, y2: thY.toFixed(1), class: "db-target-line" }));
+        children.push(svg("text", { x: 426, y: Math.max(20, thY - 3).toFixed(1), "text-anchor": "end", class: "db-svg-target" }, thLabel));
       }
-      children.push(svg("line", { x1: 36, y1: thY.toFixed(1), x2: 428, y2: thY.toFixed(1), class: "db-th-line" }));
-      children.push(svg("text", { x: 426, y: (thY - 3).toFixed(1), "text-anchor": "end", class: "db-svg-th" }, `上限 ${tr.threshold}${tr.unit}`));
     }
     if (evtX !== null) {
       children.push(svg("line", { x1: evtX.toFixed(1), y1: 12, x2: evtX.toFixed(1), y2: 84, class: "db-evt-line" }));
@@ -374,8 +383,14 @@ function renderInteractiveTracks(model, opts) {
     }
     children.push(svg("polyline", { fill: "none", stroke: color, "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", points: pts }));
     coords.forEach(([cx, cy], i) => {
-      const over = showThreshold && !normalize && tr.threshold !== null && ((tr.threshold >= 0 && slice[i] > tr.threshold) || (tr.threshold < 0 && slice[i] < tr.threshold));
-      children.push(svg("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: over ? "3.4" : "2.2", fill: over ? "var(--db-danger)" : color }));
+      const val = slice[i];
+      const isDanger = showThreshold && !normalize && tr.threshold !== null && (
+        (thKind === "upper-danger" && val > tr.threshold) ||
+        (thKind === "lower-danger" && val < tr.threshold)
+      );
+      const isTargetHit = showThreshold && !normalize && tr.threshold !== null && thKind === "target" && val >= tr.threshold;
+      const dotFill = isDanger ? "var(--db-danger)" : isTargetHit ? "var(--db-ok)" : color;
+      children.push(svg("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isDanger || isTargetHit ? "3.4" : "2.2", fill: dotFill }));
     });
     children.push(xhair);
     children.push(svg("text", { x: 32, y: 20, "text-anchor": "end", class: "db-svg-tick" }, max.toFixed(0)));
@@ -439,40 +454,64 @@ export function renderDashboardPreview(model, opts = {}) {
   const stageCls = ["db-stage", `db-style-${model.styleSlug}`, `db-layout-${model.layoutSlug}`, compact ? "is-compact" : "is-fullpage", opts.viewport === "mobile" && "is-mobile"].filter(Boolean).join(" ");
 
   if (compact) {
+    const miniSvg = (tr, col, hPx = 56) => {
+      const pts = tr.values.map((v, i) => `${(10 + (i / (tr.values.length - 1)) * 220).toFixed(1)},${(hPx - 8 - ((v - tr.min) / (tr.max - tr.min || 1)) * (hPx - 16)).toFixed(1)}`).join(" ");
+      return svg("svg", { viewBox: `0 0 240 ${hPx}`, class: "db-compact-svg", "aria-hidden": "true" }, [
+        svg("polyline", { fill: "none", stroke: col, "stroke-width": "2", points: pts }),
+      ]);
+    };
     const primaryTrack = model.dataset.tracks[0];
-    const pts = primaryTrack.values.map((v, i) => `${(12 + (i / (primaryTrack.values.length - 1)) * 216).toFixed(1)},${(58 - ((v - primaryTrack.min) / (primaryTrack.max - primaryTrack.min || 1)) * 46).toFixed(1)}`).join(" ");
+    const col0 = model.seriesColors[0] || "var(--db-accent)";
+    const kpiBoxes = model.dataset.kpis.slice(0, 3).map((k) =>
+      h("div", { class: `db-kpi-mini is-${k.state}` }, h("span", {}, k.label), h("strong", {}, `${k.value}${k.unit}`)),
+    );
+
+    let compactBody;
+    if (model.layoutSlug === "master-detail") {
+      compactBody = h(
+        "div",
+        { class: "db-compact-split is-md" },
+        h("div", { class: "db-compact-side" }, model.dataset.rows.slice(0, 4).map((r, i) => h("span", { class: i === 0 ? "is-on" : "" }, r.id))),
+        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes.slice(0, 2)), miniSvg(primaryTrack, col0, 50)),
+      );
+    } else if (model.layoutSlug === "two-to-one") {
+      compactBody = h(
+        "div",
+        { class: "db-compact-split is-21" },
+        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes), miniSvg(primaryTrack, col0, 52)),
+        h("div", { class: "db-compact-side" }, model.dataset.events.slice(0, 3).map((e) => h("span", { class: `is-${e.level}` }, e.time))),
+      );
+    } else if (model.layoutSlug === "multi-channel") {
+      compactBody = h(
+        "div",
+        { class: "db-compact-tracks" },
+        model.dataset.tracks.slice(0, 3).map((tr, idx) => miniSvg(tr, model.seriesColors[idx % model.seriesColors.length] || col0, 28)),
+      );
+    } else if (model.layoutSlug === "modular-bento") {
+      compactBody = h(
+        "div",
+        { class: "db-compact-split is-bento" },
+        h("div", { class: "db-compact-main" }, miniSvg(primaryTrack, col0, 74)),
+        h("div", { class: "db-compact-bento-kpis" }, kpiBoxes.concat(h("div", { class: "db-kpi-mini" }, h("span", {}, "指標"), h("strong", {}, model.dataset.kpis[3]?.value || "—")))),
+      );
+    } else if (model.layoutSlug === "three-tier-tabs") {
+      compactBody = [
+        h("div", { class: "db-compact-tabs" }, h("span", { class: "is-on" }, "總覽"), h("span", {}, "圖譜"), h("span", {}, "明細")),
+        miniSvg(primaryTrack, col0, 54),
+      ];
+    } else if (model.layoutSlug === "single-viewport-wall") {
+      compactBody = [
+        h("div", { class: "db-compact-wall" }, h("div", { class: "db-compact-cell" }, miniSvg(primaryTrack, col0, 48)), h("div", { class: "db-compact-cell" }, kpiBoxes[0], kpiBoxes[1]), h("div", { class: "db-compact-cell" }, h("span", {}, "告警"), h("strong", {}, `${model.dataset.events.length} 筆`))),
+      ];
+    } else {
+      compactBody = [h("div", { class: "db-compact-kpis" }, kpiBoxes), miniSvg(primaryTrack, col0, 56)];
+    }
+
     return h(
       "div",
       { class: stageCls, style: model.cssVars },
-      h(
-        "div",
-        { class: "db-compact-top" },
-        h("span", { class: "db-badge is-sample" }, "示意數據"),
-        h("strong", { class: "db-compact-title" }, model.title),
-      ),
-      h(
-        "div",
-        { class: "db-compact-kpis" },
-        model.dataset.kpis.slice(0, 3).map((k) =>
-          h(
-            "div",
-            { class: `db-kpi-mini is-${k.state}` },
-            h("span", {}, k.label),
-            h("strong", {}, `${k.value}${k.unit}`),
-          ),
-        ),
-      ),
-      svg("svg", { viewBox: "0 0 240 68", class: "db-compact-svg", "aria-hidden": "true" }, [
-        primaryTrack.threshold !== null &&
-          svg("line", {
-            x1: 10,
-            y1: (58 - ((primaryTrack.threshold - primaryTrack.min) / (primaryTrack.max - primaryTrack.min || 1)) * 46).toFixed(1),
-            x2: 230,
-            y2: (58 - ((primaryTrack.threshold - primaryTrack.min) / (primaryTrack.max - primaryTrack.min || 1)) * 46).toFixed(1),
-            class: "db-th-line",
-          }),
-        svg("polyline", { fill: "none", stroke: model.seriesColors[0] || "var(--db-accent)", "stroke-width": "2", points: pts }),
-      ]),
+      h("div", { class: "db-compact-top" }, h("span", { class: "db-badge is-sample" }, model.labels.layout), h("strong", { class: "db-compact-title" }, model.title)),
+      compactBody,
       h("div", { class: "db-compact-foot" }, h("span", {}, `${model.labels.style}`), h("span", {}, `${model.charts.length} 張圖表`)),
     );
   }
@@ -623,13 +662,28 @@ export function renderDashboardPreview(model, opts = {}) {
       ),
     );
 
+  const kpiStrip = h(
+    "section",
+    { class: "db-kpi-strip" },
+    ds.kpis.map((k) =>
+      h(
+        "div",
+        { class: `db-kpi-strip-item is-${k.state}` },
+        h("span", { class: "db-kpi-label" }, k.label),
+        h("strong", { class: "db-mono" }, `${k.value}${k.unit}`),
+        h("span", { class: `db-state-dot is-${k.state}` }, k.state === "fail" ? "超標" : k.state === "warn" ? "預警" : "正常"),
+      ),
+    ),
+  );
+
   const mainTracks = renderInteractiveTracks(model, opts);
+  const singleLeadTrack = renderInteractiveTracks(model, opts, 1);
 
   let workspace;
   if (model.layoutSlug === "two-to-one") {
     workspace = [kpiRow, h("div", { class: "db-split-21" }, h("div", { class: "db-col-main" }, mainTracks, extraChartsSection), eventsFeed), tableSection];
   } else if (model.layoutSlug === "master-detail") {
-    workspace = [h("div", { class: "db-split-md" }, masterList, h("div", { class: "db-col-main" }, kpiRow, mainTracks, extraChartsSection, tableSection))];
+    workspace = [h("div", { class: "db-split-md" }, masterList, h("div", { class: "db-col-main" }, kpiRow, singleLeadTrack, extraChartsSection, tableSection))];
   } else if (model.layoutSlug === "three-tier-tabs") {
     workspace = [
       h(
@@ -639,12 +693,38 @@ export function renderDashboardPreview(model, opts = {}) {
           h("button", { type: "button", class: ["db-ctrl-btn", activeTierTab === idx && "is-on"], on: { click: () => opts.onTierTab?.(idx) } }, label),
         ),
       ),
-      activeTierTab === 0 && [kpiRow, mainTracks, eventsFeed],
+      activeTierTab === 0 && [kpiRow, singleLeadTrack, eventsFeed],
       activeTierTab === 1 && [mainTracks, extraChartsSection],
       activeTierTab === 2 && [tableSection],
     ];
+  } else if (model.layoutSlug === "multi-channel") {
+    workspace = [kpiStrip, h("div", { class: "db-tracks-compact" }, mainTracks), extraChartsSection, tableSection];
+  } else if (model.layoutSlug === "modular-bento") {
+    workspace = [
+      h("div", { class: "db-bento-top" }, singleLeadTrack, h("div", { class: "db-bento-kpis" }, kpiRow.children ? [...kpiRow.children] : [])),
+      h("div", { class: "db-bento-mid" }, renderChartCard(chartsList[0], model.seriesColors), eventsFeed),
+      extraChartsSection,
+      tableSection,
+    ];
+  } else if (model.layoutSlug === "single-viewport-wall") {
+    workspace = [
+      kpiStrip,
+      h(
+        "div",
+        { class: "db-wall-grid" },
+        h("div", { class: "db-col-main" }, singleLeadTrack),
+        h("div", { class: "db-col-main" }, renderChartCard(chartsList[0], model.seriesColors), renderChartCard(chartsList[1] ?? chartsList[0], model.seriesColors)),
+        h("div", { class: "db-col-main" }, eventsFeed, tableSection),
+      ),
+    ];
   } else {
-    workspace = [kpiRow, mainTracks, extraChartsSection, tableSection];
+    // f-hierarchy：F 型總覽（頂排 4 KPI -> 中層 7:3 主趨勢配焦點圖 -> 底層其餘圖與明細）
+    workspace = [
+      kpiRow,
+      h("div", { class: "db-f-hero" }, singleLeadTrack, renderChartCard(chartsList[0], model.seriesColors)),
+      extraChartsSection,
+      tableSection,
+    ];
   }
 
   return h(
@@ -675,10 +755,11 @@ export function renderDashboardPreview(model, opts = {}) {
     h(
       "div",
       { class: "db-toolbar" },
+      h("span", { class: "db-layout-pill" }, `骨架：${model.labels.layout}`),
       h("button", { type: "button", class: ["db-ctrl-btn", opts.showThreshold !== false && "is-on"], on: { click: () => opts.onToggleThreshold?.() } }, "警戒門檻帶"),
       h("button", { type: "button", class: ["db-ctrl-btn", opts.normalizeT0 && "is-on"], on: { click: () => opts.onToggleNormalize?.() } }, "T=0 差值對齊"),
       h("button", { type: "button", class: ["db-ctrl-btn", opts.zoomWindow && "is-on"], on: { click: () => opts.onToggleZoom?.() } }, opts.zoomWindow ? "重設全景" : "聚焦事件窗口"),
-      h("span", { class: "db-toolbar-hint" }, `${model.labels.style} · ${model.labels.color} · 點擊列表可下鑽檢視`),
+      h("span", { class: "db-toolbar-hint" }, `${model.labels.style} · ${model.labels.color}`),
     ),
     workspace,
     drilldownDrawer,

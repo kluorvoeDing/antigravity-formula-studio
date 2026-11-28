@@ -374,9 +374,20 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         ];
         if (activeTh !== null && activeTh >= tr.min && activeTh <= tr.max) {
           const ty = toY(activeTh);
-          if (activeTh >= 0) kids.push(svgEl("rect", { x: 42, y: 14, width: 640, height: Math.max(0, ty - 14), fill: "var(--danger)", opacity: 0.1 }));
-          kids.push(svgEl("line", { x1: 42, y1: ty.toFixed(1), x2: 682, y2: ty.toFixed(1), stroke: "var(--danger)", "stroke-width": 1.3, "stroke-dasharray": "5 3" }));
-          kids.push(svgEl("text", { x: 680, y: (ty - 4).toFixed(1), "text-anchor": "end", fill: "var(--danger)", "font-size": 10, "font-weight": 700 }, "警戒線 " + activeTh + tr.unit));
+          const thKind = tr.thresholdKind || (activeTh < 0 ? "lower-danger" : "upper-danger");
+          const thLbl = tr.thresholdLabel || ((thKind === "target" ? "目標 " : "警戒線 ") + activeTh + tr.unit);
+          if (thKind === "upper-danger") {
+            kids.push(svgEl("rect", { x: 42, y: 14, width: 640, height: Math.max(0, ty - 14), fill: "var(--danger)", opacity: 0.1 }));
+            kids.push(svgEl("line", { x1: 42, y1: ty.toFixed(1), x2: 682, y2: ty.toFixed(1), stroke: "var(--danger)", "stroke-width": 1.3, "stroke-dasharray": "5 3" }));
+            kids.push(svgEl("text", { x: 680, y: Math.max(22, ty - 4).toFixed(1), "text-anchor": "end", fill: "var(--danger)", "font-size": 10, "font-weight": 700 }, thLbl));
+          } else if (thKind === "lower-danger") {
+            kids.push(svgEl("rect", { x: 42, y: ty.toFixed(1), width: 640, height: Math.max(0, 112 - ty), fill: "var(--danger)", opacity: 0.1 }));
+            kids.push(svgEl("line", { x1: 42, y1: ty.toFixed(1), x2: 682, y2: ty.toFixed(1), stroke: "var(--danger)", "stroke-width": 1.3, "stroke-dasharray": "5 3" }));
+            kids.push(svgEl("text", { x: 680, y: Math.max(22, ty - 4).toFixed(1), "text-anchor": "end", fill: "var(--danger)", "font-size": 10, "font-weight": 700 }, thLbl));
+          } else {
+            kids.push(svgEl("line", { x1: 42, y1: ty.toFixed(1), x2: 682, y2: ty.toFixed(1), stroke: "var(--ok)", "stroke-width": 1.5, "stroke-dasharray": "6 3" }));
+            kids.push(svgEl("text", { x: 680, y: Math.max(22, ty - 4).toFixed(1), "text-anchor": "end", fill: "var(--ok)", "font-size": 10, "font-weight": 700 }, thLbl));
+          }
         }
         kids.push(svgEl("polyline", { fill: "none", stroke: color, "stroke-width": 2.2, "stroke-linecap": "round", points: pts }));
         kids.push(xhair);

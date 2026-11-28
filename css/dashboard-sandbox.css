@@ -126,6 +126,46 @@
 .db-drawer-note { font-size: 12px; margin: 0; }
 
 .db-stage.is-mobile .db-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.db-stage.is-mobile .db-split-21, .db-stage.is-mobile .db-split-md, .db-stage.is-mobile .db-charts-grid { grid-template-columns: 1fr; }
+.db-stage.is-mobile .db-split-21, .db-stage.is-mobile .db-split-md, .db-stage.is-mobile .db-charts-grid,
+.db-stage.is-mobile .db-f-hero, .db-stage.is-mobile .db-bento-top, .db-stage.is-mobile .db-bento-mid,
+.db-stage.is-mobile .db-wall-grid { grid-template-columns: 1fr; }
 .db-stage.is-mobile .db-layout-modular-bento .db-charts-grid > :first-child { grid-column: span 1; }
 .db-stage.is-mobile .db-toolbar-hint { margin-left: 0; flex-basis: 100%; }
+
+/* 7 種版型專屬骨架與縮圖幾何 */
+.db-layout-pill { font-family: var(--db-font-mono); font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 6px; border: 1.5px solid var(--db-accent); color: var(--db-accent); background: color-mix(in srgb, var(--db-accent) 10%, var(--db-surface)); }
+.db-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 7px 10px; border: var(--db-border); border-radius: var(--db-radius); background: var(--db-surface); }
+.db-kpi-strip-item { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; min-width: 0; }
+.db-kpi-strip-item strong { font-size: 14px; }
+.db-f-hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.85fr); gap: 10px; align-items: stretch; }
+.db-bento-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 10px; align-items: stretch; }
+.db-bento-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.db-bento-mid { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.3fr); gap: 10px; align-items: start; }
+.db-wall-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(240px, 1.05fr); gap: 10px; align-items: start; }
+.db-layout-single-viewport-wall .db-table th:nth-child(2), .db-layout-single-viewport-wall .db-table td:nth-child(2),
+.db-layout-single-viewport-wall .db-table th:nth-child(4), .db-layout-single-viewport-wall .db-table td:nth-child(4),
+.db-layout-single-viewport-wall .db-table th:nth-child(5), .db-layout-single-viewport-wall .db-table td:nth-child(5) { display: none; }
+.db-tracks-compact .db-tracks-panel { padding: 8px 10px; }
+.db-tracks-compact .db-tracks-list { gap: 4px; }
+.db-target-line { stroke: var(--db-ok); stroke-width: 1.4; stroke-dasharray: 5 3; }
+.db-svg-target { fill: var(--db-ok); font-size: 8px; font-weight: 700; font-family: var(--db-font-mono); }
+
+/* 右欄縮圖 7 版型小結構 */
+.db-compact-split { display: grid; gap: 5px; align-items: stretch; }
+.db-compact-split.is-md { grid-template-columns: 58px minmax(0, 1fr); }
+.db-compact-split.is-21 { grid-template-columns: minmax(0, 1.6fr) 56px; }
+.db-compact-split.is-bento { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.db-compact-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.db-compact-side { display: flex; flex-direction: column; gap: 3px; padding: 4px; border: var(--db-border); border-radius: 4px; background: var(--db-surface); font-size: 9px; overflow: hidden; }
+.db-compact-side span { padding: 1px 3px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--db-muted); }
+.db-compact-side span.is-on { background: var(--db-accent); color: #fff; font-weight: 700; }
+.db-compact-side span.is-fail { border-left: 2px solid var(--db-danger); padding-left: 4px; }
+.db-compact-side span.is-warn { border-left: 2px solid var(--db-warn); padding-left: 4px; }
+.db-compact-tracks { display: flex; flex-direction: column; gap: 3px; }
+.db-compact-tracks .db-compact-svg { height: 24px; }
+.db-compact-bento-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.db-compact-tabs { display: flex; gap: 4px; }
+.db-compact-tabs span { flex: 1; text-align: center; font-size: 9.5px; font-weight: 700; padding: 2px 4px; border-radius: 99px; border: var(--db-border); background: var(--db-surface); }
+.db-compact-tabs span.is-on { background: var(--db-accent); color: #fff; border-color: var(--db-accent); }
+.db-compact-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.db-compact-cell { display: flex; flex-direction: column; gap: 3px; padding: 4px; border: var(--db-border); border-radius: 4px; background: var(--db-surface); font-size: 10px; justify-content: center; }

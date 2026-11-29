@@ -275,7 +275,7 @@ dialog.preview-modal::backdrop { background: rgb(22 22 22 / 0.58); }
 
 @media (max-width: 1020px) {
   .pm-head { flex-wrap: wrap; }
-  .pm-tools { flex-wrap: wrap; }
+  .pm-tools { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
 }
 
 dialog.bookmark-dialog { width: min(560px, 94vw); max-height: 85vh; border: var(--line); border-radius: 18px; padding: 22px; background: var(--paper); color: var(--ink); }
@@ -292,4 +292,43 @@ dialog.bookmark-dialog::backdrop { background: rgb(22 22 22 / 0.58); }
 @media (prefers-reduced-motion: reduce) {
   .cp-marquee-track, .cp-fx-page-load-stagger .cp-hero, .cp-fx-page-load-stagger .cp-card, .cp-fx-scroll-reveal .cp-hero, .cp-fx-scroll-reveal .cp-card, .cp-fx-text-reveal .cp-h1, .cp-fx-split-curtain .cp-hero-visual, .cp-fx-svg-line-drawing .cp-svg-wave path { animation: none !important; }
   .cp-seg-thumb, .cp-spring-body, .cp-btn, .cp-card { transition: none !important; }
+}
+
+/* 已選模組的示意與規格，兩種預覽尺寸共用。 */
+.lp-example { display: grid; gap: 4px; color: var(--ink); min-width: 0; }
+.lp-example select { max-width: 100%; justify-self: start; font: inherit; font-size: 12px; padding: 3px 6px; }
+.lp-example-body:not([hidden]) { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.lp-example-body p { margin: 0; }
+.lp-example-figure { flex: 0 0 90px; min-width: 0; }
+.lp-example-body .pv-motion * { animation-play-state: running; }
+.example-dialog { margin: auto; max-width: 90vw; padding: 18px; }
+.example-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+.pm-stage-wrap > .lp-example { margin-bottom: 6px; }
+.cp-stage.is-compact { overflow: auto; }
+.cp-stage.is-compact > * { flex-shrink: 0; }
+.cp-demo > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cp-demo-value { flex-basis: 100%; }
+.cp-demo [aria-pressed="true"] { color: var(--cp-bg); background: var(--cp-fg); }
+.cp-demo-tip [role="tooltip"] { display: none; margin-inline-start: 6px; }
+.cp-demo-tip:is(:hover, :focus) [role="tooltip"] { display: inline; }
+.cp-demo-avatars { display: flex; padding-left: 3px; }
+.cp-demo-avatars span { border-radius: 50%; margin-left: -3px; padding: 5px; border: var(--cp-border); background: var(--cp-surface); }
+.cp-demo-skeleton { display: grid; gap: 5px; width: 80%; }
+.cp-demo-skeleton i { height: 8px; background: color-mix(in srgb, var(--cp-fg) 18%, transparent); }
+.cp-demo-skeleton i:last-child { width: 65%; }
+.cp-demo-table { width: 100%; text-align: start; }
+.cp-demo-table :is(th, td) { padding: 3px; border-bottom: var(--cp-border); }
+.cp-demo-feed { height: 55px; overflow: auto; width: 100%; }
+.cp-demo-feed p { padding: 5px; }
+.example-dialog { color: var(--cp-fg); background: var(--cp-surface); border: var(--cp-border); border-radius: var(--cp-radius); }
+.example-drawer { margin: 0 0 0 auto; height: 100%; width: min(320px, 90vw); }
+.cp-demo-image { width: min(60vw, 480px); aspect-ratio: 16 / 9; display: grid; place-items: center; background: color-mix(in srgb, var(--cp-accent) 25%, var(--cp-bg)); }
+.cp-type-readable-measure :is(.cp-lead, .cp-card-desc) { max-inline-size: 42ch; line-height: 1.7; }
+.cp-type-fluid-type .cp-h1 { font-size: clamp(18px, 3vw, 36px); }
+.cp-type-type-scale .cp-sec-h { font-size: 1.25em; }
+.cp-type-variable-font :is(.cp-h1, .cp-card-title) { font-weight: 800; }
+.cp-type-cjk-latin-mix { line-height: 1.65; letter-spacing: .02em; }
+.cp-int-none *, .cp-int-none *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-int-expressive .cp-hero { animation: cp-rise .55s ease-out both; }
 }

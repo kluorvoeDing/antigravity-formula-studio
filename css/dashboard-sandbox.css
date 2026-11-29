@@ -38,7 +38,6 @@
 .db-kpi-mini strong { font-size: 12.5px; font-family: var(--db-font-mono); }
 .db-kpi-mini.is-fail strong { color: var(--db-danger); }
 .db-kpi-mini.is-warn strong { color: var(--db-warn); }
-.db-compact-svg { width: 100%; height: 64px; background: var(--db-surface); border: var(--db-border); border-radius: calc(max(var(--db-radius, 4px), 3px) * 0.7); }
 .db-compact-foot { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--db-muted); }
 
 /* 頂部示意標示與場景切換 */
@@ -60,7 +59,6 @@
 .db-kpi-head, .db-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .db-panel-head h3, .db-panel-head h4 { font-size: 13px; font-weight: 900; margin: 0; font-family: var(--db-font-head); }
 .db-kpi-label { font-size: 11.5px; color: var(--db-muted); font-weight: 700; }
-.db-kpi-val-row { display: flex; align-items: baseline; gap: 4px; }
 .db-kpi-val { font-size: 22px; font-weight: 900; line-height: 1.1; font-family: var(--db-font-mono); }
 .db-kpi-unit { font-size: 11px; color: var(--db-muted); margin-right: auto; }
 .db-spark { width: 64px; height: 20px; flex: none; }
@@ -135,8 +133,6 @@
 /* 7 種版型專屬骨架與縮圖幾何 */
 .db-layout-pill { font-family: var(--db-font-mono); font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 6px; border: 1.5px solid var(--db-accent); color: var(--db-accent); background: color-mix(in srgb, var(--db-accent) 10%, var(--db-surface)); }
 .db-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 7px 10px; border: var(--db-border); border-radius: var(--db-radius); background: var(--db-surface); }
-.db-kpi-strip-item { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; min-width: 0; }
-.db-kpi-strip-item strong { font-size: 14px; }
 .db-f-hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.85fr); gap: 10px; align-items: stretch; }
 .db-bento-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 10px; align-items: stretch; }
 .db-bento-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -162,10 +158,22 @@
 .db-compact-side span.is-fail { border-left: 2px solid var(--db-danger); padding-left: 4px; }
 .db-compact-side span.is-warn { border-left: 2px solid var(--db-warn); padding-left: 4px; }
 .db-compact-tracks { display: flex; flex-direction: column; gap: 3px; }
-.db-compact-tracks .db-compact-svg { height: 24px; }
 .db-compact-bento-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .db-compact-tabs { display: flex; gap: 4px; }
 .db-compact-tabs span { flex: 1; text-align: center; font-size: 9.5px; font-weight: 700; padding: 2px 4px; border-radius: 99px; border: var(--db-border); background: var(--db-surface); }
 .db-compact-tabs span.is-on { background: var(--db-accent); color: #fff; border-color: var(--db-accent); }
 .db-compact-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .db-compact-cell { display: flex; flex-direction: column; gap: 3px; padding: 4px; border: var(--db-border); border-radius: 4px; background: var(--db-surface); font-size: 10px; justify-content: center; }
+.db-stage.is-compact .db-tracks-panel { padding: 3px; }
+.db-stage.is-compact .db-tracks-panel .db-panel-head, .db-stage.is-compact .db-track-head { display: none; }
+.db-stage.is-compact .db-track-svg { height: 60px; }
+.db-compact-tracks .db-track-svg { height: 35px; }
+.db-compact-charts { display: flex; gap: 4px; overflow-x: auto; }
+.db-compact-charts .db-chart-card { flex: 0 0 110px; padding: 3px; }
+.db-compact-charts .db-chart-card h4 { font-size: 10px; }
+.db-compact-charts .db-chart-card .db-badge, .db-compact-charts .db-read-tip { display: none; }
+.db-kpi-card { display: grid; gap: 3px; }
+.db-kpi-mini .db-kpi-delta { font-size: 9px; }
+.db-kpi-mini .db-spark { max-width: 100%; }
+.db-cell-fail { color: var(--db-danger); font-weight: 800; }
+.db-cell-warn { color: var(--db-warn); font-weight: 800; }

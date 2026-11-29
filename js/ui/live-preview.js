@@ -2,6 +2,8 @@
 import { h, mount } from "./dom.js";
 import { buildCompositeModel, renderCompositePreview } from "../preview/composite.js";
 import { buildDashboardModel, renderDashboardPreview } from "../preview/dashboard-sandbox.js";
+import { renderModuleExample } from "../preview/module-example.js";
+import { allPicked } from "../engine/domain.js";
 import { currentStyle } from "../state.js";
 
 export function createLivePreview(actions, { onExportHtml = null } = {}) {
@@ -24,8 +26,8 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   // Dashboard 沙盒互動狀態
   let datasetOverride = null;
   let anomalyOnly = false;
-  let showThreshold = true;
-  let normalizeT0 = false;
+  let showThreshold = null;
+  let normalizeT0 = null;
   let zoomWindow = false;
   let sortField = "metric";
   let sortDir = "desc";
@@ -54,6 +56,75 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
     if (info?.message) showFeedback(info.message);
   }
 
+  let focusedId = "";
+  let drawPanel;
+  function openModal() {
+    renderModalContent();
+    modal.showModal();
+  }
+  modal.addEventListener("close", () => {
+    drawPanel?.();
+    document.querySelector(".live-preview .lp-open")?.focus({ preventScroll: true });
+  });
+
+  function moduleExample() {
+    return renderModuleExample(lastDomain, lastState.recipe, focusedId, id => { focusedId = id; });
+  }
+
+  function webStage(model, compact, redraw) {
+    return renderCompositePreview(model, {
+      compact,
+      viewport: compact ? "desktop" : modalViewport,
+      activeTab,
+      expanded,
+      yearlyBilling,
+      openFaq,
+      megaOpen,
+      cmdOpen,
+      toastText,
+      onTabChange: (idx) => {
+        activeTab = idx;
+        redraw();
+      },
+      onToggleExpand: () => {
+        expanded = !expanded;
+        redraw();
+      },
+      onToggleBilling: () => {
+        yearlyBilling = !yearlyBilling;
+        redraw();
+      },
+      onToggleFaq: (idx) => {
+        openFaq = idx;
+        redraw();
+      },
+      onToggleMega: () => {
+        megaOpen = !megaOpen;
+        redraw();
+      },
+      onToggleCmd: () => {
+        cmdOpen = !cmdOpen;
+        redraw();
+      },
+      onTriggerToast: (msg) => {
+        toastText = msg || "已觸發頁面通知元件";
+        redraw();
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastText = "";
+          if (modal.open) renderModalContent();
+          else drawPanel();
+        }, 1800);
+      },
+      onToggleTheme: () => {
+        themeOverride = (themeOverride ?? model.colorMode) === "dark" ? "light" : "dark";
+        redraw();
+      },
+      onMoveSection: compact ? null : (from, to) => actions.movePick("section", from, to),
+      onRemoveSection: compact ? null : (id) => actions.toggleModule(id),
+    });
+  }
+
   function renderModalContent() {
     if (!lastDomain || !lastState) return;
     if (lastDomain.id === "dashboard") {
@@ -63,8 +134,8 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
         compact: false,
         viewport: modalViewport,
         anomalyOnly,
-        showThreshold,
-        normalizeT0,
+        showThreshold: showThreshold ?? m.analytics.includes("threshold-zones"),
+        normalizeT0: normalizeT0 ?? m.analytics.includes("baseline-norm"),
         zoomWindow,
         sortField,
         sortDir,
@@ -80,11 +151,11 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
           renderModalContent();
         },
         onToggleThreshold: () => {
-          showThreshold = !showThreshold;
+          showThreshold = !(showThreshold ?? m.analytics.includes("threshold-zones"));
           renderModalContent();
         },
         onToggleNormalize: () => {
-          normalizeT0 = !normalizeT0;
+          normalizeT0 = !(normalizeT0 ?? m.analytics.includes("baseline-norm"));
           renderModalContent();
         },
         onToggleZoom: () => {
@@ -127,7 +198,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
           ),
         ),
         feedbackEl,
-        h("div", { class: "pm-stage-wrap" }, stage),
+        h("div", { class: "pm-stage-wrap" }, moduleExample(), stage),
         h("p", { class: "pm-note" }, "註：沙盒即時反應版型骨架、質感流派、數據色階、圖表選型與統計標註；下載後的單檔 HTML 支援直接拖放本機 CSV／JSON 檔案分析與報表列印。"),
       );
       const nextStage = modal.querySelector(".db-stage.is-fullpage");
@@ -138,56 +209,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
 
     const prevScroll = modal.querySelector(".cp-stage.is-fullpage")?.scrollTop ?? 0;
     const model = buildCompositeModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride });
-    const stage = renderCompositePreview(model, {
-      compact: false,
-      viewport: modalViewport,
-      activeTab,
-      expanded,
-      yearlyBilling,
-      openFaq,
-      megaOpen,
-      cmdOpen,
-      toastText,
-      onTabChange: (idx) => {
-        activeTab = idx;
-        renderModalContent();
-      },
-      onToggleExpand: () => {
-        expanded = !expanded;
-        renderModalContent();
-      },
-      onToggleBilling: () => {
-        yearlyBilling = !yearlyBilling;
-        renderModalContent();
-      },
-      onToggleFaq: (idx) => {
-        openFaq = idx;
-        renderModalContent();
-      },
-      onToggleMega: () => {
-        megaOpen = !megaOpen;
-        renderModalContent();
-      },
-      onToggleCmd: () => {
-        cmdOpen = !cmdOpen;
-        renderModalContent();
-      },
-      onTriggerToast: (msg) => {
-        toastText = msg || "已觸發頁面通知元件";
-        renderModalContent();
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toastText = "";
-          if (modal.open) renderModalContent();
-        }, 1800);
-      },
-      onToggleTheme: () => {
-        themeOverride = (themeOverride ?? model.colorMode) === "dark" ? "light" : "dark";
-        renderModalContent();
-      },
-      onMoveSection: (from, to) => actions.movePick("section", from, to),
-      onRemoveSection: (id) => actions.toggleModule(id),
-    });
+    const stage = webStage(model, false, renderModalContent);
     const replay = () => renderModalContent();
     const secCount = model.sections.length || 6;
     const subText = `${model.labels.layout} × ${model.labels.style} × ${model.labels.color} × ${model.labels.motion} · ${secCount} 個區塊`;
@@ -213,7 +235,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
         ),
       ),
       feedbackEl,
-      h("div", { class: "pm-stage-wrap" }, stage),
+      h("div", { class: "pm-stage-wrap" }, moduleExample(), stage),
       h("p", { class: "pm-note" }, "註：版型、頁面區塊順序、風格、具體配色、字體、形狀、動效與互動元件會即時反映於此；SEO、分析、後端框架與效能規範會寫入右欄提示詞。"),
     );
     const nextStage = modal.querySelector(".cp-stage.is-fullpage");
@@ -223,11 +245,27 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
 
   function renderPanel(domain, state) {
     if (domain.id !== "web" && domain.id !== "dashboard") return null;
+    const previous = lastState?.recipe;
+    const recipe = state.recipe;
+    if (previous && previous !== recipe) {
+      const before = new Set(allPicked(previous));
+      const picks = allPicked(recipe);
+      const added = picks.filter(id => !before.has(id));
+      if (added.length === 1) focusedId = added[0];
+      else if (added.length || !picks.includes(focusedId)) focusedId = "";
+      if (previous.picks.purpose?.[0] !== recipe.picks.purpose?.[0]) datasetOverride = null;
+      if (previous.colorPalette !== recipe.colorPalette || previous.styleId !== recipe.styleId ||
+          ["color", "style"].some(key => String(previous.picks[key]) !== String(recipe.picks[key]))) themeOverride = null;
+      const changed = slug => before.has(slug) !== picks.includes(slug);
+      if (changed("dashboard.analytics.threshold-zones")) showThreshold = null;
+      if (changed("dashboard.analytics.baseline-norm")) normalizeT0 = null;
+    }
     lastDomain = domain;
     lastState = state;
 
     const host = h("section", { class: "live-preview" });
     const draw = () => {
+      const scrollTop = host.querySelector(".cp-stage")?.scrollTop ?? 0;
       if (lastDomain.id === "dashboard") {
         const m = buildDashboardModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride, datasetOverride });
         mount(
@@ -239,7 +277,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
             h(
               "span",
               { class: "lp-actions" },
-              h("button", { type: "button", class: "text-button", on: { click: () => { renderModalContent(); modal.showModal(); } } }, "放大體驗"),
+              h("button", { type: "button", class: "text-button lp-open", on: { click: openModal } }, "放大體驗"),
               h("button", { type: "button", class: "text-button", on: { click: () => { open = !open; draw(); } } }, open ? "收合" : "展開"),
             ),
           ),
@@ -252,7 +290,8 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
               h("button", { type: "button", class: "lp-chip-btn", on: { click: () => actions.rerollDimension(["chart", "analytics"], "統計圖表") } }, "換圖表"),
               onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
             ),
-            renderDashboardPreview(m, { compact: true, viewport: "desktop" }),
+            moduleExample(),
+            renderDashboardPreview(m, { compact: true, viewport: "desktop", showThreshold, normalizeT0, zoomWindow }),
             h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.color}`),
           ],
         );
@@ -270,7 +309,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
           h(
             "span",
             { class: "lp-actions" },
-            h("button", { type: "button", class: "text-button", on: { click: () => { renderModalContent(); modal.showModal(); } } }, "放大體驗"),
+            h("button", { type: "button", class: "text-button lp-open", on: { click: openModal } }, "放大體驗"),
             h("button", { type: "button", class: "text-button", on: { click: () => { open = !open; draw(); } } }, open ? "收合" : "展開"),
           ),
         ),
@@ -284,25 +323,16 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
             h("button", { type: "button", class: "lp-chip-btn", on: { click: draw } }, "重播"),
             onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
           ),
-          renderCompositePreview(m, {
-            compact: true,
-            viewport: "desktop",
-            activeTab,
-            expanded,
-            onTabChange: (idx) => {
-              activeTab = idx;
-              draw();
-            },
-            onToggleExpand: () => {
-              expanded = !expanded;
-              draw();
-            },
-          }),
+          moduleExample(),
+          webStage(m, true, draw),
           h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.color}`),
         ],
       );
+      const stage = host.querySelector(".cp-stage");
+      if (stage) stage.scrollTop = scrollTop;
       if (modal.open) renderModalContent();
     };
+    drawPanel = draw;
     draw();
     return host;
   }

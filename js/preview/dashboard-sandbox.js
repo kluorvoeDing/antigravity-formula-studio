@@ -309,9 +309,9 @@ function sparkPolyline(vals, stroke) {
 
 function renderInteractiveTracks(model, opts, trackLimit = null) {
   const ds = model.dataset;
-  const normalize = Boolean(opts.normalizeT0);
-  const showThreshold = opts.showThreshold !== false;
-  const zoomWindow = Boolean(opts.zoomWindow);
+  const normalize = opts.normalizeT0 ?? model.analytics.includes("baseline-norm");
+  const showThreshold = opts.showThreshold ?? model.analytics.includes("threshold-zones");
+  const zoomWindow = model.explores.includes("brush-zoom") && opts.zoomWindow;
   const activeIdx = opts.activeIdx ?? ds.eventIdx;
   const startIdx = zoomWindow ? Math.max(0, ds.eventIdx - 2) : 0;
   const endIdx = zoomWindow ? Math.min(ds.times.length - 1, ds.eventIdx + 5) : ds.times.length - 1;
@@ -377,11 +377,19 @@ function renderInteractiveTracks(model, opts, trackLimit = null) {
         children.push(svg("text", { x: 426, y: Math.max(20, thY - 3).toFixed(1), "text-anchor": "end", class: "db-svg-target" }, thLabel));
       }
     }
-    if (evtX !== null) {
+    if (model.analytics.includes("event-markers") && evtX !== null) {
       children.push(svg("line", { x1: evtX.toFixed(1), y1: 12, x2: evtX.toFixed(1), y2: 84, class: "db-evt-line" }));
       if (tIdx === 0) children.push(svg("text", { x: (evtX + 4).toFixed(1), y: 20, class: "db-svg-evt" }, ds.eventLabel));
     }
     children.push(svg("polyline", { fill: "none", stroke: color, "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", points: pts }));
+    if (model.analytics.includes("moving-average") && slice.length >= 3) {
+      const means = slice.slice(2).map((v, i) => {
+        const mean = (slice[i] + slice[i + 1] + v) / 3;
+        return `${coords[i + 2][0].toFixed(1)},${toY(mean).toFixed(1)}`;
+      });
+      children.push(svg("polyline", { class: "db-moving-average", points: means.join(" "), fill: "none", stroke: "var(--db-fg)", "stroke-dasharray": "4 2" },
+        svg("title", {}, "三點移動平均")));
+    }
     coords.forEach(([cx, cy], i) => {
       const val = slice[i];
       const isDanger = showThreshold && !normalize && tr.threshold !== null && (
@@ -392,7 +400,7 @@ function renderInteractiveTracks(model, opts, trackLimit = null) {
       const dotFill = isDanger ? "var(--db-danger)" : isTargetHit ? "var(--db-ok)" : color;
       children.push(svg("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isDanger || isTargetHit ? "3.4" : "2.2", fill: dotFill }));
     });
-    children.push(xhair);
+    if (model.explores.includes("sync-crosshair")) children.push(xhair);
     children.push(svg("text", { x: 32, y: 20, "text-anchor": "end", class: "db-svg-tick" }, max.toFixed(0)));
     children.push(svg("text", { x: 32, y: 84, "text-anchor": "end", class: "db-svg-tick" }, min.toFixed(0)));
     if (tIdx === tracks.length - 1) {
@@ -409,22 +417,21 @@ function renderInteractiveTracks(model, opts, trackLimit = null) {
       {
         viewBox: "0 0 440 102",
         class: "db-track-svg",
-        on: {
-          mousemove: (e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * 440 - 36) / 392));
-            updateCrosshair(Math.round(ratio * (times.length - 1)));
-          },
-          click: (e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * 440 - 36) / 392));
-            updateCrosshair(Math.round(ratio * (times.length - 1)));
-          },
-        },
       },
       children,
     );
 
+    if (model.explores.includes("sync-crosshair")) {
+      const readPoint = event => {
+        // Convert pointer coordinates into SVG user units, including any letterboxing.
+        const transform = svgEl.getScreenCTM();
+        if (!transform) return;
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+        updateCrosshair(Math.round(((point.x - 36) / 392) * (times.length - 1)));
+      };
+      svgEl.addEventListener("pointermove", readPoint);
+      svgEl.addEventListener("click", readPoint);
+    }
     return h(
       "div",
       { class: "db-track-box" },
@@ -442,10 +449,57 @@ function renderChartCard(chart, palette) {
   return h(
     "article",
     { class: "db-panel db-chart-card" },
-    h("div", { class: "db-panel-head" }, h("h4", {}, chart.zh), h("span", { class: "db-badge" }, "n=24")),
+    h("div", { class: "db-panel-head" }, h("h4", {}, chart.zh), h("span", { class: "db-badge" }, "示意圖")),
     preview,
     chart.readTip && h("p", { class: "db-read-tip" }, `判讀：${chart.readTip}`),
   );
+}
+
+// 所有卡片的數字與比較基準都取自目前示意資料集。
+function renderKpis(model, compact) {
+  const ds = model.dataset;
+  const track = ds.tracks[0];
+  const values = track.values;
+  const last = values.at(-1);
+  const format = n => Number(n.toFixed(2)).toLocaleString("zh-TW");
+  const reading = n => `${format(n)} ${track.unit}`;
+  const limit = ds.tracks.find(t => t.threshold !== null && t.thresholdKind !== "target") ?? ds.tracks.find(t => t.threshold !== null);
+  const card = (slug, title, value, detail, extra) => h("article", {
+    class: compact ? "db-kpi-mini" : "db-panel db-kpi-card", "data-kpi": slug
+  }, h("span", { class: "db-kpi-label" }, title), h("strong", { class: "db-kpi-val" }, value),
+  h("small", { class: "db-kpi-delta" }, detail), extra);
+  return model.kpis.map(slug => {
+    switch (slug) {
+      case "delta-sparkline":
+        return card(slug, track.name, reading(last), `較上一期 ${reading(last - values.at(-2))}`, sparkPolyline(values, "var(--db-accent)"));
+      case "stat-quartet": {
+        const sorted = [...values].sort((a, b) => a - b);
+        const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+        return card(slug, `${track.name}・P95`, reading(sorted[Math.ceil(values.length * .95) - 1]),
+          `最小 ${format(sorted[0])} ／ 平均 ${format(mean)} ／ 最大 ${format(sorted.at(-1))}（n＝${values.length}）`);
+      }
+      case "pass-rate": {
+        const passed = ds.rows.filter(row => row.status === "ok").length;
+        return card(slug, "明細樣本正常率", `${format(100 * passed / ds.rows.length)}%`, `${passed}／${ds.rows.length} 筆正常`);
+      }
+      case "heartbeat":
+        return card(slug, "最近示意資料點", ds.times.at(-1), `${ds.times.length} 個時間點・${ds.tracks.length} 條序列`);
+      case "multi-period":
+        return card(slug, `${track.name}・多期比較`, reading(last),
+          [0, ds.eventIdx, values.length - 2].map(i => `${ds.times[i]}：${reading(values[i])}`).join(" ／ "));
+      case "safety-headroom":
+      case "bullet": {
+        if (!limit) return card(slug, "門檻比較", "未提供門檻", ds.label);
+        const actual = limit.values.at(-1);
+        const percent = Math.abs(actual / limit.threshold * 100);
+        const margin = limit.thresholdKind === "upper-danger" ? limit.threshold - actual : actual - limit.threshold;
+        return card(slug, `${limit.name}・${slug === "bullet" ? "門檻占比" : "門檻差額"}`,
+          slug === "bullet" ? `${format(percent)}%` : `${format(margin)} ${limit.unit}`,
+          `最新 ${format(actual)} ／ ${limit.thresholdLabel}`,
+          h("div", { class: "db-meter" }, h("i", { style: { "--pct": `${Math.min(percent, 100)}%` } })));
+      }
+    }
+  });
 }
 
 /** 繪製儀表板預覽或完整互動沙盒。 */
@@ -454,17 +508,8 @@ export function renderDashboardPreview(model, opts = {}) {
   const stageCls = ["db-stage", `db-style-${model.styleSlug}`, `db-layout-${model.layoutSlug}`, compact ? "is-compact" : "is-fullpage", opts.viewport === "mobile" && "is-mobile"].filter(Boolean).join(" ");
 
   if (compact) {
-    const miniSvg = (tr, col, hPx = 56) => {
-      const pts = tr.values.map((v, i) => `${(10 + (i / (tr.values.length - 1)) * 220).toFixed(1)},${(hPx - 8 - ((v - tr.min) / (tr.max - tr.min || 1)) * (hPx - 16)).toFixed(1)}`).join(" ");
-      return svg("svg", { viewBox: `0 0 240 ${hPx}`, class: "db-compact-svg", "aria-hidden": "true" }, [
-        svg("polyline", { fill: "none", stroke: col, "stroke-width": "2", points: pts }),
-      ]);
-    };
-    const primaryTrack = model.dataset.tracks[0];
-    const col0 = model.seriesColors[0] || "var(--db-accent)";
-    const kpiBoxes = model.dataset.kpis.slice(0, 3).map((k) =>
-      h("div", { class: `db-kpi-mini is-${k.state}` }, h("span", {}, k.label), h("strong", {}, `${k.value}${k.unit}`)),
-    );
+    const miniTrack = (all = false) => renderInteractiveTracks(model, opts, all ? null : 1);
+    const kpiBoxes = renderKpis(model, true);
 
     let compactBody;
     if (model.layoutSlug === "master-detail") {
@@ -472,39 +517,39 @@ export function renderDashboardPreview(model, opts = {}) {
         "div",
         { class: "db-compact-split is-md" },
         h("div", { class: "db-compact-side" }, model.dataset.rows.slice(0, 4).map((r, i) => h("span", { class: i === 0 ? "is-on" : "" }, r.id))),
-        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes.slice(0, 2)), miniSvg(primaryTrack, col0, 50)),
+        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes), miniTrack()),
       );
     } else if (model.layoutSlug === "two-to-one") {
       compactBody = h(
         "div",
         { class: "db-compact-split is-21" },
-        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes), miniSvg(primaryTrack, col0, 52)),
+        h("div", { class: "db-compact-main" }, h("div", { class: "db-compact-kpis" }, kpiBoxes), miniTrack()),
         h("div", { class: "db-compact-side" }, model.dataset.events.slice(0, 3).map((e) => h("span", { class: `is-${e.level}` }, e.time))),
       );
     } else if (model.layoutSlug === "multi-channel") {
       compactBody = h(
         "div",
         { class: "db-compact-tracks" },
-        model.dataset.tracks.slice(0, 3).map((tr, idx) => miniSvg(tr, model.seriesColors[idx % model.seriesColors.length] || col0, 28)),
+        miniTrack(true),
       );
     } else if (model.layoutSlug === "modular-bento") {
       compactBody = h(
         "div",
         { class: "db-compact-split is-bento" },
-        h("div", { class: "db-compact-main" }, miniSvg(primaryTrack, col0, 74)),
-        h("div", { class: "db-compact-bento-kpis" }, kpiBoxes.concat(h("div", { class: "db-kpi-mini" }, h("span", {}, "指標"), h("strong", {}, model.dataset.kpis[3]?.value || "—")))),
+        h("div", { class: "db-compact-main" }, miniTrack()),
+        h("div", { class: "db-compact-bento-kpis" }, kpiBoxes),
       );
     } else if (model.layoutSlug === "three-tier-tabs") {
       compactBody = [
         h("div", { class: "db-compact-tabs" }, h("span", { class: "is-on" }, "總覽"), h("span", {}, "圖譜"), h("span", {}, "明細")),
-        miniSvg(primaryTrack, col0, 54),
+        miniTrack(),
       ];
     } else if (model.layoutSlug === "single-viewport-wall") {
       compactBody = [
-        h("div", { class: "db-compact-wall" }, h("div", { class: "db-compact-cell" }, miniSvg(primaryTrack, col0, 48)), h("div", { class: "db-compact-cell" }, kpiBoxes[0], kpiBoxes[1]), h("div", { class: "db-compact-cell" }, h("span", {}, "告警"), h("strong", {}, `${model.dataset.events.length} 筆`))),
+        h("div", { class: "db-compact-wall" }, h("div", { class: "db-compact-cell" }, miniTrack()), h("div", { class: "db-compact-cell" }, kpiBoxes), h("div", { class: "db-compact-cell" }, h("span", {}, "告警"), h("strong", {}, `${model.dataset.events.length} 筆`))),
       ];
     } else {
-      compactBody = [h("div", { class: "db-compact-kpis" }, kpiBoxes), miniSvg(primaryTrack, col0, 56)];
+      compactBody = [h("div", { class: "db-compact-kpis" }, kpiBoxes), miniTrack()];
     }
 
     return h(
@@ -512,52 +557,44 @@ export function renderDashboardPreview(model, opts = {}) {
       { class: stageCls, style: model.cssVars },
       h("div", { class: "db-compact-top" }, h("span", { class: "db-badge is-sample" }, model.labels.layout), h("strong", { class: "db-compact-title" }, model.title)),
       compactBody,
+      ["three-tier-tabs", "multi-channel"].includes(model.layoutSlug) && h("div", { class: "db-compact-kpis" }, kpiBoxes),
+      model.charts.length > 0 && h("div", { class: "db-compact-charts", "aria-label": "已選統計圖表" },
+        model.charts.map(c => renderChartCard(c, model.seriesColors))),
       h("div", { class: "db-compact-foot" }, h("span", {}, `${model.labels.style}`), h("span", {}, `${model.charts.length} 張圖表`)),
     );
   }
 
   const ds = model.dataset;
-  const anomalyOnly = Boolean(opts.anomalyOnly);
+  const anomalyOnly = model.tables.includes("anomaly-filter") && opts.anomalyOnly;
   const sortField = opts.sortField || "metric";
   const sortDir = opts.sortDir || "desc";
   const selectedRowId = opts.selectedRowId || null;
   const activeTierTab = opts.activeTierTab ?? 0;
 
   let filteredRows = anomalyOnly ? ds.rows.filter((r) => r.status !== "ok") : [...ds.rows];
-  filteredRows.sort((a, b) => {
+  if (model.tables.includes("sticky-sort")) filteredRows.sort((a, b) => {
     const va = a[sortField];
     const vb = b[sortField];
     if (typeof va === "number" && typeof vb === "number") return sortDir === "asc" ? va - vb : vb - va;
     return sortDir === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
   });
-  const detailRow = selectedRowId ? ds.rows.find((r) => r.id === selectedRowId) : null;
+  const canDrillDown = model.explores.includes("detail-drawer") || model.layoutSlug === "master-detail";
+  const detailRow = canDrillDown && selectedRowId ? ds.rows.find((r) => r.id === selectedRowId) : null;
 
-  const kpiRow = h(
-    "section",
-    { class: "db-kpi-grid" },
-    ds.kpis.map((k) =>
-      h(
-        "article",
-        { class: `db-panel db-kpi-card is-${k.state}` },
-        h("div", { class: "db-kpi-head" }, h("span", { class: "db-kpi-label" }, k.label), h("span", { class: `db-state-dot is-${k.state}` }, k.state === "fail" ? "超標" : k.state === "warn" ? "預警" : "正常")),
-        h("div", { class: "db-kpi-val-row" }, h("strong", { class: "db-kpi-val" }, k.value), h("small", { class: "db-kpi-unit" }, k.unit), sparkPolyline(k.spark, model.seriesColors[0] || "var(--db-accent)")),
-        h("div", { class: "db-meter" }, h("i", { style: { "--pct": `${k.pct}%` } })),
-        h("p", { class: "db-kpi-delta" }, k.delta),
-      ),
-    ),
-  );
-
+  const kpiCards = renderKpis(model, false);
   const chartsList = model.charts.length
-    ? model.charts.slice(0, 4)
+    ? model.charts
     : [
         { id: "fallback-1", zh: "批次分佈與離群點", type: ds.key === "portfolio-quant" ? "drawdown" : ds.key === "project-capacity" ? "burndown" : "box-plot", readTip: "快速檢視分佈變異與極端異常點" },
         { id: "fallback-2", zh: "合規或失效分析", type: ds.key === "portfolio-quant" ? "waterfall" : ds.key === "project-capacity" ? "gantt" : "compliance-matrix", readTip: "同時核對關鍵測項通過情況" },
       ];
 
-  const extraChartsSection = h(
+  const featuredCount = { "single-viewport-wall": 2, "modular-bento": 1, "f-hierarchy": 1 }[model.layoutSlug] ?? 0;
+  const extraCharts = chartsList.slice(featuredCount);
+  const extraChartsSection = extraCharts.length > 0 && h(
     "section",
     { class: "db-charts-grid" },
-    chartsList.map((c) => renderChartCard(c, model.seriesColors)),
+    extraCharts.map((c) => renderChartCard(c, model.seriesColors)),
   );
 
   const eventsFeed = h(
@@ -578,7 +615,7 @@ export function renderDashboardPreview(model, opts = {}) {
       "div",
       { class: "db-panel-head" },
       h("h3", {}, `樣本與項目明細（${filteredRows.length} / ${ds.rows.length}）`),
-      h(
+      model.tables.includes("anomaly-filter") && h(
         "button",
         { type: "button", class: ["db-ctrl-btn", anomalyOnly && "is-on"], on: { click: () => opts.onToggleAnomaly?.() } },
         anomalyOnly ? "顯示全部樣本" : "僅看異常／超標",
@@ -596,9 +633,9 @@ export function renderDashboardPreview(model, opts = {}) {
           h(
             "tr",
             {},
-            h("th", {}, h("button", { type: "button", class: "db-th-btn", on: { click: () => opts.onSort?.("id") } }, `編號 ${sortField === "id" ? (sortDir === "asc" ? "↑" : "↓") : ""}`)),
+            h("th", {}, !model.tables.includes("sticky-sort") ? "編號" : h("button", { type: "button", class: "db-th-btn", on: { click: () => opts.onSort?.("id") } }, `編號 ${sortField === "id" ? (sortDir === "asc" ? "↑" : "↓") : ""}`)),
             h("th", {}, "分組／測項"),
-            h("th", { class: "is-num" }, h("button", { type: "button", class: "db-th-btn", on: { click: () => opts.onSort?.("metric") } }, `實測極值 ${sortField === "metric" ? (sortDir === "asc" ? "↑" : "↓") : ""}`)),
+            h("th", { class: "is-num" }, !model.tables.includes("sticky-sort") ? "實測極值" : h("button", { type: "button", class: "db-th-btn", on: { click: () => opts.onSort?.("metric") } }, `實測極值 ${sortField === "metric" ? (sortDir === "asc" ? "↑" : "↓") : ""}`)),
             h("th", { class: "is-num" }, "輔助指標"),
             h("th", {}, "規格基準"),
             h("th", {}, "判定"),
@@ -607,21 +644,22 @@ export function renderDashboardPreview(model, opts = {}) {
         h(
           "tbody",
           {},
-          filteredRows.map((r) =>
+          filteredRows.map((r) => [
             h(
               "tr",
               {
-                class: [selectedRowId === r.id && "is-selected", "db-tr-clickable"],
-                on: { click: () => opts.onSelectRow?.(selectedRowId === r.id ? null : r.id) },
+                class: [selectedRowId === r.id && "is-selected", (canDrillDown || model.tables.includes("row-expand")) && "db-tr-clickable"],
+                on: (canDrillDown || model.tables.includes("row-expand")) && { click: () => opts.onSelectRow?.(selectedRowId === r.id ? null : r.id) },
               },
               h("td", { class: "db-mono" }, r.id),
               h("td", {}, r.group),
-              h("td", { class: "is-num db-mono" }, `${r.metric} ${r.unit}`),
+              h("td", { class: ["is-num db-mono", model.tables.includes("conditional-cells") && `db-cell-${r.status}`] }, `${r.metric} ${r.unit}`),
               h("td", { class: "is-num db-mono" }, r.secondary),
               h("td", { class: "db-mono" }, r.limit),
               h("td", {}, h("span", { class: `db-state-dot is-${r.status}` }, r.status === "fail" ? "✕ 超標" : r.status === "warn" ? "⚠ 預警" : "✓ 合格")),
             ),
-          ),
+            model.tables.includes("row-expand") && r.id === selectedRowId && h("tr", {}, h("td", { colspan: 6 }, r.note)),
+          ]),
         ),
       ),
     ),
@@ -662,20 +700,8 @@ export function renderDashboardPreview(model, opts = {}) {
       ),
     );
 
-  const kpiStrip = h(
-    "section",
-    { class: "db-kpi-strip" },
-    ds.kpis.map((k) =>
-      h(
-        "div",
-        { class: `db-kpi-strip-item is-${k.state}` },
-        h("span", { class: "db-kpi-label" }, k.label),
-        h("strong", { class: "db-mono" }, `${k.value}${k.unit}`),
-        h("span", { class: `db-state-dot is-${k.state}` }, k.state === "fail" ? "超標" : k.state === "warn" ? "預警" : "正常"),
-      ),
-    ),
-  );
-
+  const strip = ["multi-channel", "single-viewport-wall"].includes(model.layoutSlug);
+  const kpiRow = h("section", { class: strip ? "db-kpi-strip" : "db-kpi-grid" }, kpiCards);
   const mainTracks = renderInteractiveTracks(model, opts);
   const singleLeadTrack = renderInteractiveTracks(model, opts, 1);
 
@@ -698,24 +724,25 @@ export function renderDashboardPreview(model, opts = {}) {
       activeTierTab === 2 && [tableSection],
     ];
   } else if (model.layoutSlug === "multi-channel") {
-    workspace = [kpiStrip, h("div", { class: "db-tracks-compact" }, mainTracks), extraChartsSection, tableSection];
+    workspace = [kpiRow, h("div", { class: "db-tracks-compact" }, mainTracks), extraChartsSection, tableSection];
   } else if (model.layoutSlug === "modular-bento") {
     workspace = [
-      h("div", { class: "db-bento-top" }, singleLeadTrack, h("div", { class: "db-bento-kpis" }, kpiRow.children ? [...kpiRow.children] : [])),
+      h("div", { class: "db-bento-top" }, singleLeadTrack, h("div", { class: "db-bento-kpis" }, kpiCards)),
       h("div", { class: "db-bento-mid" }, renderChartCard(chartsList[0], model.seriesColors), eventsFeed),
       extraChartsSection,
       tableSection,
     ];
   } else if (model.layoutSlug === "single-viewport-wall") {
     workspace = [
-      kpiStrip,
+      kpiRow,
       h(
         "div",
         { class: "db-wall-grid" },
         h("div", { class: "db-col-main" }, singleLeadTrack),
-        h("div", { class: "db-col-main" }, renderChartCard(chartsList[0], model.seriesColors), renderChartCard(chartsList[1] ?? chartsList[0], model.seriesColors)),
+        h("div", { class: "db-col-main" }, renderChartCard(chartsList[0], model.seriesColors), chartsList[1] && renderChartCard(chartsList[1], model.seriesColors)),
         h("div", { class: "db-col-main" }, eventsFeed, tableSection),
       ),
+      extraChartsSection,
     ];
   } else {
     // f-hierarchy：F 型總覽（頂排 4 KPI -> 中層 7:3 主趨勢配焦點圖 -> 底層其餘圖與明細）
@@ -758,7 +785,7 @@ export function renderDashboardPreview(model, opts = {}) {
       h("span", { class: "db-layout-pill" }, `骨架：${model.labels.layout}`),
       h("button", { type: "button", class: ["db-ctrl-btn", opts.showThreshold !== false && "is-on"], on: { click: () => opts.onToggleThreshold?.() } }, "警戒門檻帶"),
       h("button", { type: "button", class: ["db-ctrl-btn", opts.normalizeT0 && "is-on"], on: { click: () => opts.onToggleNormalize?.() } }, "T=0 差值對齊"),
-      h("button", { type: "button", class: ["db-ctrl-btn", opts.zoomWindow && "is-on"], on: { click: () => opts.onToggleZoom?.() } }, opts.zoomWindow ? "重設全景" : "聚焦事件窗口"),
+      model.explores.includes("brush-zoom") && h("button", { type: "button", class: ["db-ctrl-btn", opts.zoomWindow && "is-on"], on: { click: () => opts.onToggleZoom?.() } }, opts.zoomWindow ? "重設全景" : "聚焦事件窗口"),
       h("span", { class: "db-toolbar-hint" }, `${model.labels.style} · ${model.labels.color}`),
     ),
     workspace,

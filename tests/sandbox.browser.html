@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><title>沙盒模組回歸測試</title>
+<pre id="result">測試中…</pre>
+<script type="module">
+import web from "../data/web/index.js";
+import dashboard from "../data/dashboard/index.js";
+import { defaultRecipe } from "../js/engine/domain.js";
+import { applyPreset } from "../js/engine/select.js";
+import { buildCompositeModel, renderCompositePreview } from "../js/preview/composite.js";
+import { buildDashboardModel, renderDashboardPreview } from "../js/preview/dashboard-sandbox.js";
+
+const result = document.getElementById("result");
+function check(condition, message) {
+  if (!condition) throw Error(message);
+}
+try {
+  for (const compact of [true, false]) {
+    const recipe = defaultRecipe(web);
+    recipe.picks.component = ["web.component.modal"];
+    recipe.picks.section = ["web.section.faq-accordion"];
+    const page = renderCompositePreview(buildCompositeModel(web, recipe), { compact });
+    document.body.append(page);
+    check(page.querySelector('[data-section="web.section.faq-accordion"] .cp-faq-q'), "缺少選定的 FAQ");
+    page.querySelector('[data-component="modal"] button').click();
+    check(page.querySelector("dialog").open, "彈出視窗未開啟");
+    page.querySelector("dialog").close();
+    page.remove();
+
+    const data = applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test");
+    const model = buildDashboardModel(dashboard, data);
+    const events = model.analytics.includes("event-markers");
+    const before = renderDashboardPreview(model, { compact });
+    check(Boolean(before.querySelector(".db-evt-line")) === events, "事件線初始狀態不符");
+    data.picks.analytics = events ? [] : ["dashboard.analytics.event-markers"];
+    const after = renderDashboardPreview(buildDashboardModel(dashboard, data), { compact });
+    check(Boolean(after.querySelector(".db-evt-line")) !== events, "事件線未跟隨選取");
+    check(after.querySelectorAll(".db-chart-card").length === model.charts.length, "已選圖表遭截斷");
+    check(after.querySelectorAll("[data-kpi]").length === model.kpis.length, "指標卡與配方不符");
+  }
+  result.textContent = "通過";
+} catch (error) {
+  result.textContent = error.message;
+  throw error;
+}
+</script>
+</html>

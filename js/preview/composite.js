@@ -1,5 +1,6 @@
 // 即時合成預覽引擎：把已選的「版型 × 頁面區塊順序 × 風格 × 具體配色 × 字體 × 形狀 × 動效 × 元件 × 個人風格」合成為可互動預覽舞台。
 import { h, svg } from "../ui/dom.js";
+import { renderComponents } from "./components.js";
 import { indexDomain } from "../engine/domain.js";
 import { getPalettes, parseColorPalette } from "./palettes.js";
 
@@ -182,8 +183,12 @@ export function buildCompositeModel(domain, recipe, personalStyle = null, { them
   if (shapeIds.includes("web.shape.shadow-elevation") && tokens.shadow === "none") tokens.shadow = "0 10px 24px rgba(0,0,0,0.12)";
 
   const shapeSlugs = shapeIds.map((id) => slugOf(id, "web.shape.")).filter(Boolean);
-  const gapPx = shapeSlugs.includes("generous-whitespace") ? "16px" : shapeSlugs.includes("compact-density") ? "6px" : "10px";
-  const padPx = shapeSlugs.includes("generous-whitespace") ? "20px" : shapeSlugs.includes("compact-density") ? "10px" : "14px";
+  const onGrid = shapeSlugs.includes("eight-point-grid");
+  const spacing = value => `${onGrid ? Math.round(value / 8) * 8 : value}px`;
+  const roomy = shapeSlugs.includes("generous-whitespace");
+  const dense = shapeSlugs.includes("compact-density");
+  const gapPx = spacing(roomy ? 16 : dense ? 6 : 10);
+  const padPx = spacing(roomy ? 20 : dense ? 10 : 14);
 
   const pairId = typeIds.find((id) => ix.modules.get(id)?.group.id === "pairing");
   const typeDetails = typeIds.filter((id) => ix.modules.get(id)?.group.id !== "pairing").map((id) => slugOf(id, "web.typography.")).filter(Boolean);
@@ -240,6 +245,7 @@ export function buildCompositeModel(domain, recipe, personalStyle = null, { them
     motionEffects,
     sections,
     components,
+    componentExamples: componentIds.map(id => ({ slug: slugOf(id, "web.component."), label: nameOf(id) })),
     typeDetails,
     shapeSlugs,
     mediaSlugs,
@@ -641,8 +647,8 @@ export function renderCompositePreview(
     `cp-style-${model.styleSlug}`,
     `cp-mode-${model.colorMode}`,
     model.highContrast && "is-hc",
-    model.motionIntensity !== "none" && `cp-int-${model.motionIntensity}`,
-    ...model.motionEffects.filter(() => model.motionIntensity !== "none").map((s) => `cp-fx-${s}`),
+    `cp-int-${model.motionIntensity}`,
+    ...(model.motionIntensity === "none" ? [] : model.motionEffects.map(s => `cp-fx-${s}`)),
     ...(model.typeDetails ?? []).map((s) => `cp-type-${s}`),
     ...(model.shapeSlugs ?? []).map((s) => `cp-shape-${s}`),
     ...(model.mediaSlugs ?? []).map((s) => `cp-media-${s}`),
@@ -657,7 +663,7 @@ export function renderCompositePreview(
       }
     : null;
 
-  const onScroll = !compact && hasFx("scroll-progress")
+  const onScroll = hasFx("scroll-progress")
     ? (e) => {
         const el = e.currentTarget;
         const max = Math.max(1, el.scrollHeight - el.clientHeight);
@@ -692,28 +698,6 @@ export function renderCompositePreview(
   if (onPointerMove) stageEvents.pointermove = onPointerMove;
   if (onScroll) stageEvents.scroll = onScroll;
 
-  if (compact) {
-    const hero = h(
-      "section",
-      { class: "cp-hero" },
-      h("div", { class: "cp-hero-copy" }, h("span", { class: "cp-kicker" }, `${model.labels.style} · ${model.labels.color}`), h("h3", { class: "cp-h1" }, model.title), h("p", { class: "cp-lead" }, model.tagline), h("div", { class: "cp-hero-actions" }, makeButton("立即開始", hasFx("kinetic-type-hover")), makeTabs(["總覽", "規格", "動態"], activeTab, hasFx("shared-pill"), onTabChange))),
-      h("div", { class: "cp-hero-visual" }, h("span", { class: "cp-orb" }), h("span", { class: "cp-stat-num" }, "98.4%")),
-    );
-    const card = (badge, title, desc, extraClass = "") =>
-      h("article", { class: ["cp-card", extraClass] }, h("div", { class: "cp-card-top" }, h("span", { class: "cp-chip" }, badge), model.styleSlug === "tactile-hardware" ? h("i", { class: "cp-led" }) : null), h("h4", { class: "cp-card-title" }, title), h("p", { class: "cp-card-desc" }, desc));
-    const mainGrid = h("div", { class: "cp-grid" }, card("01 / CORE", "版型骨架", model.labels.layout, "cp-card-main"), card("02 / COLOR", "風格與配色", model.labels.color, "cp-card-b"), card("03 / MOTION", "互動回饋", model.labels.motion, "cp-card-c"));
-
-    return h(
-      "div",
-      { class: stageClasses, style: model.cssVars, on: onPointerMove ? { pointermove: onPointerMove } : null },
-      hasFx("scroll-progress") && h("div", { class: "cp-progress", "aria-hidden": "true" }),
-      hasFx("cursor-follower") && h("span", { class: "cp-cursor-dot", "aria-hidden": "true" }),
-      h("header", { class: "cp-nav" }, h("span", { class: "cp-brand" }, h("i", { class: "cp-brand-dot" }), model.title), h("span", { class: "cp-nav-links" }, h("span", {}, model.labels.layout), model.sections.length > 0 && h("span", { class: "cp-sec-badge" }, `${model.sections.length} 個區塊`))),
-      h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main" }, layoutHeadStrip, hero, marqueeStrip, mainGrid), rightRail),
-    );
-  }
-
-  // 全螢幕整頁沙盒：依區塊順序組裝＋呈現所選互動元件
   const ctx = { model, hasFx, activeTab, yearlyBilling, openFaq, megaOpen, onTabChange, onToggleBilling, onToggleFaq, onToggleMega, onTriggerToast };
   const displaySections = model.usingDefaultSections ? DEFAULT_SANDBOX_SECTIONS : model.sections;
 
@@ -794,17 +778,17 @@ export function renderCompositePreview(
     { class: stageClasses, style: model.cssVars, on: Object.keys(stageEvents).length ? stageEvents : null },
     hasFx("scroll-progress") && h("div", { class: "cp-progress", "aria-hidden": "true" }),
     hasFx("cursor-follower") && h("span", { class: "cp-cursor-dot", "aria-hidden": "true" }),
-    model.usingDefaultSections && h("div", { class: "cp-default-banner" }, "尚未於「步驟 3 區塊」勾選區塊，目前以預設 6 區塊骨架示範；勾選後會依你的順序即時排列。"),
+    model.usingDefaultSections && !compact && h("div", { class: "cp-default-banner" }, "尚未於「步驟 3 區塊」勾選區塊，目前以預設 6 區塊骨架示範；勾選後會依你的順序即時排列。"),
     hasComp("alert-banner") && h("div", { class: "cp-alert" }, "⚠ 警示橫幅示範：已選「警示橫幅」元件，此區用於顯示系統公告或重要提示。"),
     hasComp("progress-bar") && h("div", { class: "cp-meter", "aria-label": "步驟進度示範 72%" }, h("span", {}, "進度條元件 72%"), h("i", { class: "cp-meter-track" }, h("b", {}))),
     utilBar,
-    cmdOpen &&
+    hasComp("command-palette") && cmdOpen &&
       h(
         "div",
         { class: "cp-cmd-overlay", role: "dialog", "aria-label": "指令面板示範" },
         h("div", { class: "cp-cmd-box" }, h("strong", {}, "⌘K 指令面板示範"), h("span", {}, "快速跳轉到步驟、搜尋模組或套用預設配色"), h("button", { type: "button", class: "cp-util-btn", on: { click: onToggleCmd } }, "關閉 Esc")),
       ),
-    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, layoutHeadStrip, marqueeStrip, sectionNodes, springDemo), rightRail),
+    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, layoutHeadStrip, marqueeStrip, renderComponents(model.componentExamples), sectionNodes, springDemo), rightRail),
     dockBar,
     toastText && h("div", { class: "cp-toast", role: "status" }, toastText),
   );

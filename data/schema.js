@@ -123,6 +123,7 @@ export const PREVIEW_FONTS = ["sans", "serif", "mono", "round", "kai", "condense
 
 // motion 預覽可用的具名動畫
 export const MOTION_NAMES = [
+  "value-change", "detail-expand",
   "none", "subtle", "expressive", "fade-up", "hover-lift", "marquee",
   "parallax", "sticky-scroll", "scroll-progress", "page-load-stagger", "text-reveal", "view-transitions", "magnetic-button",
   "tilt-3d", "cursor-follower", "count-up", "button-press", "smooth-scroll", "image-hover-zoom", "svg-line-drawing",

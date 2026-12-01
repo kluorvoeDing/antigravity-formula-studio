@@ -1,4 +1,6 @@
 // 零依賴單檔儀表板 HTML 原型產生器：內嵌設計變數、範例數據、多通道 SVG 同步準星圖、CSV/JSON 拖放解析、保峰降採樣與 @media print 列印樣式。
+import { offlineDomSource } from "../ui/dom.js";
+import { analysisWorkbench, analysisCss, markChangedValues } from "./analysis-workbench.js";
 import { buildDashboardModel } from "./dashboard-sandbox.js";
 
 function escHtml(text) {
@@ -27,6 +29,8 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
     dataset: model.dataset,
     seriesColors: model.seriesColors,
     labels: model.labels,
+    layout: model.layoutSlug, style: model.styleSlug, motion: model.motion,
+    expandRows: model.tables.includes("row-expand"),
   };
 
   const textureCss =
@@ -108,9 +112,10 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       .dropzone, .no-print { display: none !important; }
       .panel { border: 1px solid #cbd5e1 !important; background: #ffffff !important; break-inside: avoid; }
     }
+    ${analysisCss}
   </style>
 </head>
-<body>
+<body class="db-style-${escHtml(model.styleSlug)}">
   <main class="shell">
     <header class="panel head">
       <div>
@@ -141,6 +146,8 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       </div>
     </section>
 
+    <p id="import-message" role="status" hidden></p>
+    <div id="analysis-host"></div>
     <section id="kpi-grid" class="kpi-grid"></section>
 
     <section class="panel">
@@ -166,7 +173,13 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
 
   <script>
     const INIT = ${safeJsonEmbed(initData)};
-    const SVG_NS = "http://www.w3.org/2000/svg";
+    ${offlineDomSource()}
+    ${analysisWorkbench}
+    ${markChangedValues}
+    const analysisState = {};
+    let previousKpis, expandedRow = null;
+    let analysisSource;
+
 
     function el(tag, attrs, kids) {
       const n = document.createElement(tag);
@@ -206,15 +219,15 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       const tOut = [];
       for (let i = 0; i < arr.length; i += step) {
         const chunk = arr.slice(i, i + step);
-        let minI = 0, maxI = 0;
-        for (let j = 1; j < chunk.length; j++) {
-          if (chunk[j] < chunk[minI]) minI = j;
-          if (chunk[j] > chunk[maxI]) maxI = j;
+        let minI = -1, maxI = -1, missing = -1;
+        for (let j = 0; j < chunk.length; j++) {
+          if (!Number.isFinite(chunk[j])) { if (missing < 0) missing = j; continue; }
+          if (minI < 0 || chunk[j] < chunk[minI]) minI = j;
+          if (maxI < 0 || chunk[j] > chunk[maxI]) maxI = j;
         }
-        const first = Math.min(minI, maxI);
-        const second = Math.max(minI, maxI);
-        vals.push(chunk[first]); tOut.push(times[i + first] ?? String(i + first));
-        if (second !== first) { vals.push(chunk[second]); tOut.push(times[i + second] ?? String(i + second)); }
+        for (const j of [...new Set([minI, maxI, missing])].filter(j => j >= 0).sort((a,b) => a-b)) {
+          vals.push(chunk[j]); tOut.push(times[i + j] ?? String(i + j));
+        }
       }
       return { vals, times: tOut };
     }
@@ -225,6 +238,12 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       return headers.find((h) => !numericCols.includes(h)) || headers[0];
     }
 
+    function numericCell(value) {
+      if ((typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    }
+
     function parseCsvText(raw, fileName) {
       const clean = String(raw || "").trim();
       if (!clean) return null;
@@ -233,7 +252,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         const list = Array.isArray(parsed) ? parsed : (parsed.rows || parsed.data || []);
         if (!Array.isArray(list) || !list.length) return null;
         const keys = Object.keys(list[0]);
-        const rawNum = keys.filter((k) => list.slice(0, 10).every((r) => Number.isFinite(Number(r[k]))));
+        const rawNum = keys.filter((k) => list.some(r => numericCell(r?.[k]) !== null));
         const timeKey = pickTimeKey(keys, list, rawNum);
         const numCols = rawNum.filter((k) => k !== timeKey);
         if (!numCols.length) return null;
@@ -249,7 +268,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         headers.forEach((h, i) => { row[h] = cells[i] ?? ""; });
         return row;
       });
-      const rawNum = headers.filter((h) => records.slice(0, 10).some((r) => r[h] !== "" && Number.isFinite(Number(r[h]))));
+      const rawNum = headers.filter((h) => records.some(r => numericCell(r[h]) !== null));
       const timeKey = pickTimeKey(headers, records, rawNum);
       const numCols = rawNum.filter((h) => h !== timeKey);
       if (!numCols.length) return null;
@@ -259,7 +278,8 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
     function buildLocalDataset(records, timeKey, numCols, fileName) {
       const timesAll = records.map((r, i) => String(r[timeKey] ?? i));
       const col = numCols[0];
-      const valsAll = records.map((r) => Number(r[col])).filter(Number.isFinite);
+      const primary = records.map(r => numericCell(r[col]));
+      const valsAll = primary.filter(Number.isFinite);
       const sorted = [...valsAll].sort((a, b) => a - b);
       const min = sorted[0] ?? 0;
       const max = sorted[sorted.length - 1] ?? 0;
@@ -268,20 +288,21 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       const defTh = Number((avg + (max - avg) * 0.75).toFixed(2));
 
       const tracks = numCols.slice(0, 3).map((c) => {
-        const rawVals = records.map((r) => Number(r[c]) || 0);
+        const rawVals = c === col ? primary : records.map(r => numericCell(r[c]));
         const ds = downsampleMinMax(rawVals, timesAll, 600);
-        const lo = Math.min(...ds.vals);
-        const hi = Math.max(...ds.vals);
+        const finite = rawVals.filter(Number.isFinite);
+        const lo = finite.reduce((a,b) => Math.min(a,b), Infinity);
+        const hi = finite.reduce((a,b) => Math.max(a,b), -Infinity);
         return { id: c, name: c, unit: "", threshold: c === col ? defTh : null, min: lo, max: hi === lo ? lo + 1 : hi, values: ds.vals, times: ds.times };
       });
 
       const rows = records.slice(0, 120).map((r, i) => {
-        const val = Number(r[col]) || 0;
-        const status = val > defTh ? "fail" : val > defTh * 0.92 ? "warn" : "ok";
+        const val = primary[i];
+        const status = val === null ? "missing" : val > defTh ? "fail" : val > defTh * 0.92 ? "warn" : "ok";
         return {
           id: String(r[timeKey] ?? "#" + (i + 1)),
           group: fileName,
-          metric: Number(val.toFixed(2)),
+          metric: val === null ? null : Number(val.toFixed(2)),
           unit: "",
           secondary: numCols[1] ? (numCols[1] + "=" + (r[numCols[1]] ?? "")) : ("#" + (i + 1)),
           limit: "<= " + defTh,
@@ -295,6 +316,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         fileName,
         mainCol: col,
         totalRows: records.length,
+        analysisSeries: { name: col, unit: "", times: timesAll, values: primary },
         times: tracks[0].times,
         tracks,
         kpis: [
@@ -336,6 +358,12 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       pageTitleEl.textContent = state.isLocal ? state.fileName : INIT.title;
       pageSubEl.textContent = state.isLocal ? ("本機離線解析 · 共 " + state.totalRows + " 筆 · 主指標欄位：" + (ds.mainCol || "")) : INIT.tagline;
 
+      if (analysisSource !== ds) {
+        analysisSource = ds;
+        expandedRow = null;
+        const view = analysisWorkbench(ds, INIT.layout, INIT.style, analysisState);
+        document.getElementById("analysis-host").replaceChildren(...(view ? [view] : []));
+      }
       kpiHost.replaceChildren(...ds.kpis.map((k) =>
         el("article", { class: "panel" }, [
           el("div", { class: "head" }, [
@@ -347,6 +375,10 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         ])
       ));
 
+      if (INIT.motion.includes("value-change")) {
+        Array.from(kpiHost.children).forEach((card, index) => { card.dataset.kpi = ds.kpis[index].label; });
+        previousKpis = markChangedValues(kpiHost.children, previousKpis);
+      }
       const xhairs = [];
       const tracks = ds.tracks;
       const thOverride = thInput.value !== "" && Number.isFinite(Number(thInput.value)) ? Number(thInput.value) : null;
@@ -356,7 +388,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         const ci = Math.max(0, Math.min(times.length - 1, idx));
         const x = 42 + (ci / Math.max(1, times.length - 1)) * 640;
         for (const l of xhairs) { l.setAttribute("x1", x.toFixed(1)); l.setAttribute("x2", x.toFixed(1)); }
-        readoutEl.textContent = (times[ci] || "") + " ｜ " + tracks.map((t) => t.name + " " + t.values[ci] + t.unit).join(" · ");
+        readoutEl.textContent = (times[ci] || "") + " ｜ " + tracks.map((t) => t.name + " " + (t.values[ci] ?? "缺值") + t.unit).join(" · ");
       }
 
       tracksHost.replaceChildren(...tracks.map((tr, tIdx) => {
@@ -364,7 +396,11 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         const activeTh = tIdx === 0 && thOverride !== null ? thOverride : tr.threshold;
         const span = (tr.max - tr.min) || 1;
         const toY = (val) => 112 - ((val - tr.min) / span) * 92;
-        const pts = tr.values.map((v, i) => (42 + (i / Math.max(1, tr.values.length - 1)) * 640).toFixed(1) + "," + toY(v).toFixed(1)).join(" ");
+        const path = tr.values.map((v, i) => {
+          if (!Number.isFinite(v)) return "";
+          const start = !Number.isFinite(tr.values[i - 1]);
+          return (start ? "M" : "L") + (42 + i / Math.max(1, tr.values.length - 1) * 640).toFixed(1) + " " + toY(v).toFixed(1) + (start ? "l0.1 0" : "");
+        }).join(" ");
         const xhair = svgEl("line", { x1: 42, y1: 12, x2: 42, y2: 118, stroke: "var(--fg)", "stroke-width": 1, "stroke-dasharray": "3 2", opacity: 0.6 });
         xhairs.push(xhair);
 
@@ -389,7 +425,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
             kids.push(svgEl("text", { x: 680, y: Math.max(22, ty - 4).toFixed(1), "text-anchor": "end", fill: "var(--ok)", "font-size": 10, "font-weight": 700 }, thLbl));
           }
         }
-        kids.push(svgEl("polyline", { fill: "none", stroke: color, "stroke-width": 2.2, "stroke-linecap": "round", points: pts }));
+        kids.push(svgEl("path", { fill: "none", stroke: color, "stroke-width": 2.2, "stroke-linecap": "round", d: path }));
         kids.push(xhair);
         kids.push(svgEl("text", { x: 36, y: 22, "text-anchor": "end", fill: "var(--muted)", "font-size": 9 }, tr.max.toFixed(1)));
         kids.push(svgEl("text", { x: 36, y: 114, "text-anchor": "end", fill: "var(--muted)", "font-size": 9 }, tr.min.toFixed(1)));
@@ -427,16 +463,21 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         el("th", null, "規格基準"),
         el("th", null, "判定"),
       ]));
-      bodyEl.replaceChildren(...rows.map((r) =>
-        el("tr", null, [
-          el("td", { style: "font-family:var(--font-mono)", text: r.id }),
+      const table = bodyEl.closest("table");
+      if (INIT.style === "ledger") table.createTFoot().replaceChildren(h("tr", {}, h("td", { colspan: 6 }, "樣本小計　" + rows.length + " 筆")));
+      bodyEl.replaceChildren(...rows.flatMap(r => {
+        const toggle = () => { expandedRow = expandedRow === r ? null : r; renderAll(); };
+        const row = el("tr", INIT.expandRows ? { on: { click: toggle } } : null, [
+          h("td", {}, INIT.expandRows ? h("button", { type: "button", "aria-expanded": String(expandedRow === r) }, r.id) : r.id),
           el("td", { text: r.group }),
-          el("td", { class: "is-num", text: r.metric + (r.unit ? " " + r.unit : "") }),
+          el("td", { class: "is-num", text: (r.metric ?? "缺值") + (r.unit ? " " + r.unit : "") }),
           el("td", { class: "is-num", text: r.secondary }),
           el("td", { style: "font-family:var(--font-mono)", text: r.limit }),
-          el("td", null, el("span", { class: "stat-pill is-" + r.status, text: r.status === "fail" ? "✕ 超標" : r.status === "warn" ? "⚠ 預警" : "✓ 合格" })),
-        ])
-      ));
+          el("td", null, el("span", { class: "stat-pill is-" + r.status, text: r.metric == null ? "缺值" : r.status === "fail" ? "✕ 超標" : r.status === "warn" ? "⚠ 預警" : "✓ 合格" })),
+        ]);
+        if (expandedRow !== r) return [row];
+        return [row, h("tr", {}, h("td", { colspan: 6 }, h("div", { class: INIT.motion.includes("detail-expand") && "aw-detail" }, r.note)))];
+      }));
     }
 
     function toggleSort(field) {
@@ -446,8 +487,14 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
     }
 
     window.__loadCsvText = function (text, name) {
-      const next = parseCsvText(text, name || "local.csv");
-      if (!next) return false;
+      const message = document.getElementById("import-message");
+      let next;
+      try { next = parseCsvText(text, name || "local.csv"); } catch { next = null; }
+      message.hidden = Boolean(next);
+      if (!next) {
+        message.textContent = "未套用檔案：前後兩期需要時間欄與至少一筆有效數值。請檢查格式與缺值，目前仍顯示上一份資料。";
+        return false;
+      }
       state.ds = next;
       state.isLocal = true;
       state.fileName = next.fileName;
@@ -475,6 +522,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       if (f) window.__loadCsvText(await f.text(), f.name);
     });
     document.getElementById("btn-reset-sample").addEventListener("click", () => {
+      document.getElementById("import-message").hidden = true;
       state.ds = INIT.dataset; state.isLocal = false; state.fileName = ""; state.totalRows = INIT.dataset.rows.length;
       thInput.value = INIT.dataset.tracks[0]?.threshold ?? "";
       renderAll();

@@ -1,3 +1,4 @@
+import motion from "./13-motion.js";
 import purpose from "./01-purpose.js";
 import layout from "./02-layout.js";
 import kpi from "./03-kpi.js";
@@ -40,11 +41,11 @@ export default {
     { id: "kpi", zh: "指標卡", hint: "帶比較基準與餘裕的 KPI", categories: ["kpi"] },
     { id: "charts", zh: "統計圖表", hint: "依 6 大分析目的選圖＋誤用指南", categories: ["chart"] },
     { id: "analytics", zh: "統計標註", hint: "門檻帶、微分斜率與分位異常", categories: ["analytics"] },
-    { id: "explore", zh: "探索明細", hint: "同步準星、縮放與條件明細表", categories: ["explore", "table"] },
+    { id: "explore", zh: "探索明細", hint: "同步準星、資料動效與明細表", categories: ["explore", "table", "motion"] },
     { id: "visual", zh: "質感色階", hint: "流派、等寬數字與數據色票", categories: ["style", "typography", "color"] },
     { id: "delivery", zh: "交付防呆", hint: "技術路線、效能與視覺防呆禁令", categories: ["delivery", "anti-slop"] },
   ],
-  categories: [purpose, layout, kpi, chart, analytics, explore, table, style, typography, color, delivery, antiSlop],
+  categories: [purpose, layout, kpi, chart, analytics, explore, table, motion, style, typography, color, delivery, antiSlop],
   presets,
   template,
 };

@@ -49,3 +49,11 @@ export function mount(container, ...children) {
   container.replaceChildren(fragment);
   return container;
 }
+
+// 離線原型沿用同一套 DOM 建構器；僅序列化受版本控制的函式。
+export function offlineDomSource() {
+  return [
+    `const SVG_NS = ${JSON.stringify(SVG_NS)}, SAFE_HREF = ${SAFE_HREF};`,
+    append, apply, h, svg,
+  ].join("\n");
+}

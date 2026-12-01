@@ -33,6 +33,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let sortDir = "desc";
   let selectedRowId = null;
   let activeTierTab = 0;
+  const dashboardSession = { compact: {}, full: {} };
 
   const modal = h("dialog", { class: "preview-modal", "aria-labelledby": "preview-modal-title" });
   const feedbackEl = h("div", { class: "pm-feedback", role: "status", hidden: true });
@@ -132,6 +133,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
       const m = buildDashboardModel(lastDomain, lastState.recipe, currentStyle(lastState), { themeOverride, datasetOverride });
       const stage = renderDashboardPreview(m, {
         compact: false,
+        workbenchState: dashboardSession.full,
         viewport: modalViewport,
         anomalyOnly,
         showThreshold: showThreshold ?? m.analytics.includes("threshold-zones"),
@@ -291,7 +293,10 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
               onExportHtml && h("button", { type: "button", class: "lp-chip-btn", on: { click: onExportHtml } }, "下載 HTML"),
             ),
             moduleExample(),
-            renderDashboardPreview(m, { compact: true, viewport: "desktop", showThreshold, normalizeT0, zoomWindow }),
+            renderDashboardPreview(m, { compact: true, viewport: "desktop", showThreshold, normalizeT0, zoomWindow,
+              workbenchState: dashboardSession.compact,
+              onSwitchDataset: key => { datasetOverride = key; selectedRowId = null; draw(); },
+            }),
             h("p", { class: "lp-caption" }, `${m.labels.layout} × ${m.labels.style} × ${m.labels.color}`),
           ],
         );

@@ -1,10 +1,13 @@
 // 儀表板專屬互動沙盒引擎：依「定位版型 × KPI × 統計圖表 × 統計標註 × 探索明細 × 質感色階 × 個人風格」合成可互動儀表板預覽。
+import { analysisWorkbench, markChangedValues } from "./analysis-workbench.js";
 import { h, svg } from "../ui/dom.js";
 import { indexDomain } from "../engine/domain.js";
 import { getPalettes, parseColorPalette } from "./palettes.js";
 import { renderChart } from "./charts.js";
 
 const DASH_STYLE_TOKENS = {
+  ledger: { bg: "#f6f4ed", surface: "#fffef8", fg: "#252820", muted: "#555c4a", accent: "#45644b", radius: "0px", dark: false },
+  "lab-notebook": { bg: "#faf6e9", surface: "#fffdf4", fg: "#302e24", muted: "#655d4a", accent: "#795126", radius: "2px", dark: false },
   "minimal-precision-light": { bg: "#F6F8FB", surface: "#FFFFFF", fg: "#0F172A", muted: "#475569", accent: "#2563EB", radius: "8px", border: "1px solid #E2E8F0", dark: false },
   "minimal-precision-dark": { bg: "#0B0F17", surface: "#121826", fg: "#E2E8F0", muted: "#94A3B8", accent: "#38BDF8", radius: "8px", border: "1px solid rgba(255,255,255,0.12)", dark: true },
   "terminal-pro": { bg: "#0A0E14", surface: "#111722", fg: "#E5E7EB", muted: "#94A3B8", accent: "#F59E0B", radius: "3px", border: "1px solid rgba(255,255,255,0.16)", dark: true },
@@ -232,8 +235,8 @@ export function buildDashboardModel(domain, recipe, personalStyle = null, { them
     dark = false;
   }
 
-  const editorialHead = typeIds.includes("dashboard.typography.editorial-serif-metrics") || styleSlug === "editorial-report";
-  const monoFirst = typeIds.includes("dashboard.typography.mono-telemetry") || styleSlug === "terminal-pro" || styleSlug === "industrial-hud";
+  const editorialHead = typeIds.includes("dashboard.typography.editorial-serif-metrics") || ["editorial-report", "lab-notebook"].includes(styleSlug);
+  const monoFirst = typeIds.includes("dashboard.typography.mono-telemetry") || ["terminal-pro", "industrial-hud", "ledger"].includes(styleSlug);
   const fontHead = personalStyle && overridden.has("typography") && personalStyle.fonts?.display
     ? personalStyle.fonts.display
     : editorialHead
@@ -262,6 +265,7 @@ export function buildDashboardModel(domain, recipe, personalStyle = null, { them
     seriesColors,
     analytics: analyticsIds.map((id) => slugOf(id, "dashboard.analytics.")).filter(Boolean),
     explores: exploreIds.map((id) => slugOf(id, "dashboard.explore.")).filter(Boolean),
+    motion: (recipe.picks.motion ?? []).map(id => slugOf(id, "dashboard.motion.")),
     tables: tableIds.map((id) => slugOf(id, "dashboard.table.")).filter(Boolean),
     kpis: kpiIds.map((id) => slugOf(id, "dashboard.kpi.")).filter(Boolean),
     charts: chartIds
@@ -507,12 +511,20 @@ export function renderDashboardPreview(model, opts = {}) {
   const compact = Boolean(opts.compact);
   const stageCls = ["db-stage", `db-style-${model.styleSlug}`, `db-layout-${model.layoutSlug}`, compact ? "is-compact" : "is-fullpage", opts.viewport === "mobile" && "is-mobile"].filter(Boolean).join(" ");
 
+  const session = opts.workbenchState ?? {};
+  const analysis = analysisWorkbench(model.dataset, model.layoutSlug, model.styleSlug, session);
+  const periodLayout = ["period-compare", "overview-focus"].includes(model.layoutSlug);
+  const kpiCards = renderKpis(model, compact);
+  if (model.motion.includes("value-change")) session.kpis = markChangedValues(kpiCards, session.kpis);
+  else session.kpis = null;
   if (compact) {
     const miniTrack = (all = false) => renderInteractiveTracks(model, opts, all ? null : 1);
-    const kpiBoxes = renderKpis(model, true);
+    const kpiBoxes = kpiCards;
 
     let compactBody;
-    if (model.layoutSlug === "master-detail") {
+    if (periodLayout) {
+      compactBody = h("div", { class: "db-compact-kpis" }, kpiBoxes);
+    } else if (model.layoutSlug === "master-detail") {
       compactBody = h(
         "div",
         { class: "db-compact-split is-md" },
@@ -557,6 +569,13 @@ export function renderDashboardPreview(model, opts = {}) {
       { class: stageCls, style: model.cssVars },
       h("div", { class: "db-compact-top" }, h("span", { class: "db-badge is-sample" }, model.labels.layout), h("strong", { class: "db-compact-title" }, model.title)),
       compactBody,
+      analysis,
+      model.motion.includes("value-change") && h("button", { type: "button", class: "db-ctrl-btn", on: { click: () => {
+        const keys = Object.keys(DASHBOARD_DATASETS);
+        opts.onSwitchDataset?.(keys[(keys.indexOf(model.datasetKey) + 1) % keys.length]);
+      } } }, "切換示意資料"),
+      model.motion.includes("detail-expand") && model.tables.includes("row-expand") && h("details", {}, h("summary", {}, model.dataset.rows[0].id), h("p", { class: "aw-detail" }, model.dataset.rows[0].note)),
+      model.styleSlug === "ledger" && h("small", {}, `樣本小計　${model.dataset.rows.length} 筆`),
       ["three-tier-tabs", "multi-channel"].includes(model.layoutSlug) && h("div", { class: "db-compact-kpis" }, kpiBoxes),
       model.charts.length > 0 && h("div", { class: "db-compact-charts", "aria-label": "已選統計圖表" },
         model.charts.map(c => renderChartCard(c, model.seriesColors))),
@@ -581,7 +600,7 @@ export function renderDashboardPreview(model, opts = {}) {
   const canDrillDown = model.explores.includes("detail-drawer") || model.layoutSlug === "master-detail";
   const detailRow = canDrillDown && selectedRowId ? ds.rows.find((r) => r.id === selectedRowId) : null;
 
-  const kpiCards = renderKpis(model, false);
+
   const chartsList = model.charts.length
     ? model.charts
     : [
@@ -651,16 +670,18 @@ export function renderDashboardPreview(model, opts = {}) {
                 class: [selectedRowId === r.id && "is-selected", (canDrillDown || model.tables.includes("row-expand")) && "db-tr-clickable"],
                 on: (canDrillDown || model.tables.includes("row-expand")) && { click: () => opts.onSelectRow?.(selectedRowId === r.id ? null : r.id) },
               },
-              h("td", { class: "db-mono" }, r.id),
+              h("td", { class: "db-mono" }, model.tables.includes("row-expand")
+                ? h("button", { type: "button", "aria-expanded": String(r.id === selectedRowId) }, r.id) : r.id),
               h("td", {}, r.group),
               h("td", { class: ["is-num db-mono", model.tables.includes("conditional-cells") && `db-cell-${r.status}`] }, `${r.metric} ${r.unit}`),
               h("td", { class: "is-num db-mono" }, r.secondary),
               h("td", { class: "db-mono" }, r.limit),
               h("td", {}, h("span", { class: `db-state-dot is-${r.status}` }, r.status === "fail" ? "✕ 超標" : r.status === "warn" ? "⚠ 預警" : "✓ 合格")),
             ),
-            model.tables.includes("row-expand") && r.id === selectedRowId && h("tr", {}, h("td", { colspan: 6 }, r.note)),
+            model.tables.includes("row-expand") && r.id === selectedRowId && h("tr", {}, h("td", { colspan: 6 }, h("div", { class: model.motion.includes("detail-expand") && "aw-detail" }, r.note))),
           ]),
         ),
+        model.styleSlug === "ledger" && h("tfoot", {}, h("tr", {}, h("td", { colspan: 6 }, `樣本小計　${filteredRows.length} 筆`))),
       ),
     ),
   );
@@ -706,7 +727,9 @@ export function renderDashboardPreview(model, opts = {}) {
   const singleLeadTrack = renderInteractiveTracks(model, opts, 1);
 
   let workspace;
-  if (model.layoutSlug === "two-to-one") {
+  if (periodLayout) {
+    workspace = [kpiRow, analysis, mainTracks, extraChartsSection, tableSection];
+  } else if (model.layoutSlug === "two-to-one") {
     workspace = [kpiRow, h("div", { class: "db-split-21" }, h("div", { class: "db-col-main" }, mainTracks, extraChartsSection), eventsFeed), tableSection];
   } else if (model.layoutSlug === "master-detail") {
     workspace = [h("div", { class: "db-split-md" }, masterList, h("div", { class: "db-col-main" }, kpiRow, singleLeadTrack, extraChartsSection, tableSection))];
@@ -788,6 +811,7 @@ export function renderDashboardPreview(model, opts = {}) {
       model.explores.includes("brush-zoom") && h("button", { type: "button", class: ["db-ctrl-btn", opts.zoomWindow && "is-on"], on: { click: () => opts.onToggleZoom?.() } }, opts.zoomWindow ? "重設全景" : "聚焦事件窗口"),
       h("span", { class: "db-toolbar-hint" }, `${model.labels.style} · ${model.labels.color}`),
     ),
+    !periodLayout && analysis,
     workspace,
     drilldownDrawer,
   );

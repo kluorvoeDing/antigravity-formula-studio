@@ -50,6 +50,7 @@ export default {
       id: "interaction",
       title: "互動探索與明細表",
       parts: [
+        { kind: "modules", category: "motion", heading: "互動動效" },
         { kind: "modules", category: "explore", heading: "探索控制與聯動互動" },
         { kind: "modules", category: "table", heading: "明細表與資料帶走能力" },
       ],

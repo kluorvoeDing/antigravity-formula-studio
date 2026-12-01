@@ -1,4 +1,5 @@
 // 啟動：載入主題、還原狀態、掛載三欄。
+import { analysisCss } from "./preview/analysis-workbench.js";
 import registry from "../data/registry.js";
 import builtinStyles from "../data/styles.js";
 import { createStore } from "./store.js";
@@ -23,6 +24,13 @@ const TOPICS = [
   { id: "flow", zh: "Flow 影片" },
 ];
 const hashDomain = (hash) => String(hash).replace(/^#/, "").split("/")[0];
+
+// 與離線原型共用工作台樣式。
+if ("adoptedStyleSheets" in document && typeof CSSStyleSheet.prototype.replaceSync === "function") {
+  const workbenchSheet = new CSSStyleSheet();
+  workbenchSheet.replaceSync(analysisCss);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, workbenchSheet];
+}
 
 const saved = readStorage(STORAGE_KEY);
 const domainId = registry[hashDomain(location.hash)] ? hashDomain(location.hash) : registry[saved?.domainId] ? saved.domainId : "web";

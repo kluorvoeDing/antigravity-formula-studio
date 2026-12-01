@@ -37,6 +37,12 @@ try {
     check(after.querySelectorAll(".db-chart-card").length === model.charts.length, "已選圖表遭截斷");
     check(after.querySelectorAll("[data-kpi]").length === model.kpis.length, "指標卡與配方不符");
   }
+  const data = defaultRecipe(dashboard);
+  data.picks.layout = ["dashboard.layout.period-compare"];
+  const model = buildDashboardModel(dashboard, data);
+  const stage = renderDashboardPreview(model);
+  const axes = [...stage.querySelectorAll(".aw-compare figcaption")].map(c => c.textContent.split("縱軸")[1]);
+  check(axes.length === 2 && axes[0] === axes[1], "兩期圖表必須使用相同尺度");
   result.textContent = "通過";
 } catch (error) {
   result.textContent = error.message;

@@ -66,6 +66,8 @@ export function renderMotion(s) {
   const pill = () => box("pv-m-pill", bar("50%"));
   const shot = () => box("pv-m-shot", box("pv-m-photo", h("i", { class: "pv-m-pic" })), bar("70%"), bar("46%"));
   const scenes = {
+    "value-change": () => [title(), box("pv-change-value", "42 → 48"), bar("54%")],
+    "detail-expand": () => [bar("90%"), box("pv-detail-line", "樣本 02　⌄"), box("pv-detail-note", "觀測註記"), bar("75%")],
     parallax: () => [box("pv-m-scene", box("pv-m-back", h("i"), h("i"), h("i")), box("pv-m-front", card(), card()))],
     "sticky-scroll": () => [box("pv-m-split", box("pv-m-pin", bar("70%"), bar("90%"), bar("56%")), feed(5))],
     "scroll-progress": () => [box("pv-m-progress", h("i", { class: "pv-m-fill" })), title(), feed(5)],

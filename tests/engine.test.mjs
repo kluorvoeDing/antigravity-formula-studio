@@ -11,6 +11,7 @@ import { buildPrototypeHtml } from "../js/preview/export-html.js";
 import { buildDashboardModel, DASHBOARD_DATASETS } from "../js/preview/dashboard-sandbox.js";
 import { buildDashboardPrototypeHtml } from "../js/preview/export-dashboard-html.js";
 import { createActions } from "../js/state.js";
+import { restore, encodeShare, decodeShare } from "../js/persist.js";
 import { createStore } from "../js/store.js";
 import { SNIPPETS, getSnippet } from "../js/preview/snippets.js";
 import { COLOR_PALETTES, parseColorPalette } from "../js/preview/palettes.js";
@@ -575,28 +576,18 @@ test("rerollCategories 於 dashboard 維度重抽保持零衝突與零警告", (
   }
 });
 
-test("rerollDimension 連續抽換版型在 dashboard(7) 與 web(18) 皆一輪無重複且零衝突", () => {
-  const dashStore = createStore({ domainId: "dashboard", stepId: "start", recipe: applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test"), styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
-  const dashAct = createActions(dashStore, dashboard, { toast: () => {}, confirm: () => true });
-  const seenDash = new Set();
-  for (let i = 0; i < 7; i++) {
-    const res = dashAct.rerollDimension(["layout"], "版型骨架");
-    assert.ok(res?.pickedId);
-    seenDash.add(res.pickedId);
-    assert.equal(check(dashboard, dashStore.get().recipe, null).length, 0);
+test("版型輪換完整涵蓋目前圖鑑，每輪無重複且零衝突", () => {
+  for (const [domain, preset] of [[dashboard, "battery-abuse-test"], [web, "saas-landing"]]) {
+    const store = createStore({ domainId: domain.id, stepId: "start", recipe: applyPreset(domain, defaultRecipe(domain), preset), styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
+    const act = createActions(store, domain, { toast: () => {}, confirm: () => true });
+    const layouts = domain.categories.find(category => category.id === "layout").modules;
+    const seen = new Set();
+    for (let i = 0; i < layouts.length; i++) {
+      seen.add(act.rerollDimension(["layout"], "版型").pickedId);
+      assert.equal(check(domain, store.get().recipe, null).length, 0);
+    }
+    assert.deepEqual(seen, new Set(layouts.map(module => module.id)));
   }
-  assert.equal(seenDash.size, 7);
-
-  const webStore = createStore({ domainId: "web", stepId: "start", recipe: applyPreset(web, defaultRecipe(web), "saas-landing"), styles: [], manualText: null, savedRecipes: [], rev: 0, query: "" });
-  const webAct = createActions(webStore, web, { toast: () => {}, confirm: () => true });
-  const seenWeb = new Set();
-  for (let i = 0; i < 18; i++) {
-    const res = webAct.rerollDimension(["layout"], "版型");
-    assert.ok(res?.pickedId);
-    seenWeb.add(res.pickedId);
-    assert.equal(check(web, webStore.get().recipe, null).length, 0);
-  }
-  assert.equal(seenWeb.size, 18);
 });
 
 test("portfolio-quant 淨值目標線與回撤警戒區語意正確且 trimToLimit 支援 dashboard", () => {
@@ -620,4 +611,21 @@ test("portfolio-quant 淨值目標線與回撤警戒區語意正確且 trimToLim
   const act = createActions(store, dashboard, { toast: () => {}, confirm: () => true });
   assert.ok(act.trimToLimit(35) > 0);
   assert.equal(check(dashboard, store.get().recipe, null).length, 0);
+});
+
+test("儀表板動效可選、支援舊存檔與分享，列展開保留相依提示", () => {
+  const base = applyPreset(dashboard, defaultRecipe(dashboard), "battery-abuse-test");
+  for (const ids of [[], ["dashboard.motion.value-change", "dashboard.motion.detail-expand"]]) {
+    const picks = { ...base.picks };
+    if (ids.length) picks.motion = ids;
+    const saved = { domainId: "dashboard", id: "saved", name: "舊配方", picks };
+    const state = restore({ recipes: { dashboard: { ...base, picks } }, savedRecipes: [saved] }, dashboard, []);
+    const shared = decodeShare(dashboard, encodeShare(dashboard, state.recipe));
+    for (const restored of [state.recipe.picks, state.savedRecipes[0].picks, shared.picks]) {
+      assert.deepEqual(restored.motion ?? [], ids);
+    }
+  }
+  const recipe = { ...base, picks: { ...base.picks, motion: ["dashboard.motion.detail-expand"], table: [] } };
+  assert.ok(check(dashboard, recipe).some(issue => issue.code === "requires" && issue.ids.includes("dashboard.table.row-expand")));
+  assert.match(assemble(dashboard, recipe).text, /明細列展開（Row Expansion Transition）/);
 });

@@ -43,6 +43,16 @@ try {
   const stage = renderDashboardPreview(model);
   const axes = [...stage.querySelectorAll(".aw-compare figcaption")].map(c => c.textContent.split("縱軸")[1]);
   check(axes.length === 2 && axes[0] === axes[1], "兩期圖表必須使用相同尺度");
+  const webRecipe = defaultRecipe(web);
+  webRecipe.picks.layout = ["web.layout.step-workbench"];
+  const wizard = renderCompositePreview(buildCompositeModel(web, webRecipe)).querySelector(".tw-wizard");
+  const field = wizard.querySelector("input");
+  field.value = "測試工單";
+  field.dispatchEvent(new Event("input"));
+  wizard.querySelector("button").click();
+  check(wizard.textContent.includes("測試工單"), "檢查步驟缺少輸入內容");
+  wizard.querySelector("button").click();
+  check(wizard.querySelector("input").value === "測試工單", "返回輸入後內容遺失");
   result.textContent = "通過";
 } catch (error) {
   result.textContent = error.message;

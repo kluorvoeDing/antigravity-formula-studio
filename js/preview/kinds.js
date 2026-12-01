@@ -66,6 +66,8 @@ export function renderMotion(s) {
   const pill = () => box("pv-m-pill", bar("50%"));
   const shot = () => box("pv-m-shot", box("pv-m-photo", h("i", { class: "pv-m-pic" })), bar("70%"), bar("46%"));
   const scenes = {
+    "list-reorder": () => [box("pv-reorder-a", "01　核對資料"), box("pv-reorder-b", "02　檢查圖表")],
+    "completion-feedback": () => [bar("60%"), box("pv-complete-mark", "✓ 已完成")],
     "value-change": () => [title(), box("pv-change-value", "42 → 48"), bar("54%")],
     "detail-expand": () => [bar("90%"), box("pv-detail-line", "樣本 02　⌄"), box("pv-detail-note", "觀測註記"), bar("75%")],
     parallax: () => [box("pv-m-scene", box("pv-m-back", h("i"), h("i"), h("i")), box("pv-m-front", card(), card()))],

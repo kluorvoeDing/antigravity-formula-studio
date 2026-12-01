@@ -1,10 +1,13 @@
 // 即時合成預覽引擎：把已選的「版型 × 頁面區塊順序 × 風格 × 具體配色 × 字體 × 形狀 × 動效 × 元件 × 個人風格」合成為可互動預覽舞台。
 import { h, svg } from "../ui/dom.js";
+import { taskWorkbench } from "./task-workbench.js";
 import { renderComponents } from "./components.js";
 import { indexDomain } from "../engine/domain.js";
 import { getPalettes, parseColorPalette } from "./palettes.js";
 
 const STYLE_TOKENS = {
+  "e-paper": { bg: "#f5f4ed", surface: "#fffef8", fg: "#161813", muted: "#54564e", accent: "#272a23", radius: "0px", border: "1px solid currentColor", shadow: "none" },
+  wayfinding: { bg: "#fbf7e8", surface: "#ffffff", fg: "#172c39", muted: "#475661", accent: "#ad4820", radius: "2px", border: "2px solid currentColor", shadow: "none" },
   "swiss-minimal": { bg: "#ffffff", surface: "#f6f6f4", fg: "#111111", muted: "#5c5c5c", accent: "#e30613", radius: "0px", border: "1px solid #d4d4d0", shadow: "none" },
   "neo-brutalism": { bg: "#ffe45c", surface: "#ffffff", fg: "#111111", muted: "#333333", accent: "#ff5c8a", radius: "4px", border: "2.5px solid #111111", shadow: "4px 4px 0 #111111" },
   glassmorphism: { bg: "#1b285e", surface: "rgba(255,255,255,0.16)", fg: "#ffffff", muted: "#cbd5e1", accent: "#38bdf8", radius: "16px", border: "1px solid rgba(255,255,255,0.35)", shadow: "0 12px 30px rgba(0,0,0,0.28)" },
@@ -617,6 +620,7 @@ export function renderCompositePreview(
     viewport = "desktop",
     activeTab = 0,
     expanded = false,
+    workbenchState = {},
     yearlyBilling = false,
     openFaq = 0,
     megaOpen = false,
@@ -703,7 +707,10 @@ export function renderCompositePreview(
 
   const sectionNodes = displaySections.map((sec, idx) => {
     const content = renderSection(sec.slug, ctx);
-    if (model.usingDefaultSections) return content;
+    if (model.usingDefaultSections) {
+      if (model.styleSlug === "wayfinding") content.classList.add("cp-default-zone");
+      return content;
+    }
     return h(
       "div",
       { class: "cp-sec-wrap", "data-section": sec.id },
@@ -788,7 +795,7 @@ export function renderCompositePreview(
         { class: "cp-cmd-overlay", role: "dialog", "aria-label": "指令面板示範" },
         h("div", { class: "cp-cmd-box" }, h("strong", {}, "⌘K 指令面板示範"), h("span", {}, "快速跳轉到步驟、搜尋模組或套用預設配色"), h("button", { type: "button", class: "cp-util-btn", on: { click: onToggleCmd } }, "關閉 Esc")),
       ),
-    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, layoutHeadStrip, marqueeStrip, renderComponents(model.componentExamples), sectionNodes, springDemo), rightRail),
+    h("div", { class: "cp-body" }, sidebar, h("div", { class: "cp-main cp-sections" }, layoutHeadStrip, marqueeStrip, taskWorkbench(model.layoutSlug, model.motionEffects.filter(hasFx), workbenchState), renderComponents(model.componentExamples), sectionNodes, springDemo), rightRail),
     dockBar,
     toastText && h("div", { class: "cp-toast", role: "status" }, toastText),
   );

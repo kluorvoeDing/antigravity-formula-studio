@@ -1,4 +1,6 @@
 // 單檔 HTML 骨架原型產生器：把目前配方的設計變數、視覺材質、頁面區塊順序與動態特效打包成可立即體驗的獨立 .html 檔（零外部函式庫依賴）。
+import { offlineDomSource } from "../ui/dom.js";
+import { taskWorkbench, taskCss } from "./task-workbench.js";
 import { buildCompositeModel, DEFAULT_SANDBOX_SECTIONS } from "./composite.js";
 
 function escHtml(text) {
@@ -68,6 +70,9 @@ export function buildPrototypeHtml(domain, recipe, personalStyle = null) {
   const hasFx = (name) => model.motionIntensity !== "none" && fx.has(name);
   const displaySections = model.usingDefaultSections ? DEFAULT_SANDBOX_SECTIONS : model.sections;
   const v = model.cssVars;
+  const workbenchEffects = ["list-reorder", "completion-feedback"].filter(hasFx);
+  const taskLayout = ["kanban", "step-workbench"].includes(model.layoutSlug) ? model.layoutSlug : "";
+  const hasWorkbench = taskLayout || workbenchEffects.length > 0;
   const sectionBody = displaySections.map((s) => renderSectionHtml(s.slug, model, hasFx)).join("\n    ");
   const commentMeta = [
     `標題：${model.title}`,
@@ -172,18 +177,20 @@ export function buildPrototypeHtml(domain, recipe, personalStyle = null) {
     .proto-hud { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; gap: 6px; padding: 6px 10px; border-radius: 99px; border: var(--border); background: var(--surface); box-shadow: 0 6px 18px rgb(0 0 0 / 0.16); font-size: 12px; }
     .proto-hud button { cursor: pointer; font: inherit; font-weight: 700; border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); background: var(--bg); color: var(--fg); border-radius: 99px; padding: 4px 10px; }
     ${styleTextures}
+    ${taskCss}
     ${motionCss}
     @media (max-width: 768px) { .shell, .hero.split, .grid3 { grid-template-columns: 1fr; } .side { position: static; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
-<body>
+<body class="cp-style-${escHtml(model.styleSlug)}">
   ${hasFx("scroll-progress") ? '<div class="proto-progress" aria-hidden="true"></div>' : ""}
   ${hasFx("cursor-follower") ? '<div class="proto-cursor" aria-hidden="true"></div>' : ""}
   <div class="shell">
     ${hasSidebar ? `<aside class="side"><strong>目錄導覽</strong><p class="muted">雙欄 / 側欄框架示意</p></aside>` : ""}
     <main class="main">
     ${marqueeHtml}
+    ${hasWorkbench ? '<div id="task-workbench"></div>' : ""}
     ${sectionBody}
     ${springHtml}
     </main>
@@ -191,6 +198,9 @@ export function buildPrototypeHtml(domain, recipe, personalStyle = null) {
   </div>
   <div class="proto-hud"><button type="button" id="proto-replay">重播動效</button>${model.hasDarkToggle ? '<button type="button" id="proto-theme">切換深淺</button>' : ""}</div>
   <script>
+    ${hasWorkbench ? `${offlineDomSource()}
+    ${taskWorkbench}
+    document.querySelector("#task-workbench").append(taskWorkbench(${JSON.stringify(taskLayout)}, ${JSON.stringify(workbenchEffects)}));` : ""}
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         const root = btn.closest("[data-module]");

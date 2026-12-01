@@ -344,3 +344,9 @@
 .pv-detail-note { animation-name:pv-note-open; transform-origin:top; }
 @keyframes pv-value-flash { 40%,65% { background:#ffdb82; } }
 @keyframes pv-note-open { 0%,20%,100% { opacity:0;transform:scaleY(.1); } 45%,80% { opacity:1;transform:scaleY(1); } }
+
+.pv-reorder-a,.pv-reorder-b,.pv-complete-mark { padding:3px; font-size:11px; background:#eee; color:#253444; }
+.pv-reorder-a { animation-name:pv-order-up; } .pv-reorder-b { animation-name:pv-order-down; }
+.pv-complete-mark { animation-name:pv-note-open; }
+@keyframes pv-order-up { 40%,70% { transform:translateY(115%); } }
+@keyframes pv-order-down { 40%,70% { transform:translateY(-115%); } }

@@ -33,6 +33,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   let sortDir = "desc";
   let selectedRowId = null;
   let activeTierTab = 0;
+  const taskSession = {};
   const dashboardSession = { compact: {}, full: {} };
 
   const modal = h("dialog", { class: "preview-modal", "aria-labelledby": "preview-modal-title" });
@@ -75,6 +76,7 @@ export function createLivePreview(actions, { onExportHtml = null } = {}) {
   function webStage(model, compact, redraw) {
     return renderCompositePreview(model, {
       compact,
+      workbenchState: taskSession,
       viewport: compact ? "desktop" : modalViewport,
       activeTab,
       expanded,

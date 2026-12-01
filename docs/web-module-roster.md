@@ -1,6 +1,6 @@
 # 網頁主題模組清單
 
-目標 262 個模組（P3 原 240 個；P7 擴充版型 +4、視覺風格 +5、動態效果 +6；P9 擴充視覺風格 +7）。✅ 表示已寫進資料檔。
+共 268 個模組（P3 原 240 個；P7 擴充版型 +4、視覺風格 +5、動態效果 +6；P9 擴充視覺風格 +7；工具工作台擴充三類各 +2）。✅ 表示已寫進資料檔。
 `id` 的完整形式是 `web.<類別>.<slug>`。中英名稱是建議，撰寫時若發現更通行的說法可以調整，但 `slug` 定了就不要改。
 寫法見 `docs/AUTHORING.md`，流程見 `docs/HANDOFF.md` 的「P3」。
 
@@ -19,7 +19,7 @@
 ✅ company 企業形象網站 / Corporate Website
 ✅ waitlist 上線前等候頁 / Waitlist Page
 
-## 02 layout 整體版型（單選，18）
+## 02 layout 整體版型（單選，20）
 
 ✅ single-column 單欄置中 / Single-Column Layout
 ✅ bento-grid 便當格 / Bento Grid
@@ -39,6 +39,8 @@
 ✅ master-detail 主從雙欄視圖 / Master-Detail Split
 ✅ stacked-cards 堆疊抽換卡組 / Sticky Card Stack
 ✅ command-center 雙欄即時預覽台 / Dual-Pane Workbench
+✅ kanban 狀態看板 / Kanban Board
+✅ step-workbench 分步操作台 / Wizard Layout
 
 ## 03 section 頁面區塊（有序複選 3–12，38）
 
@@ -127,7 +129,7 @@
 ✅ copy-button 複製按鈕 / Copy-to-Clipboard Button
 ✅ theme-toggle 主題切換鈕 / Theme Toggle
 
-## 05 style 視覺風格（單選，30）
+## 05 style 視覺風格（單選，32）
 
 ✅ swiss-minimal 瑞士極簡 / Swiss Minimalism
 ✅ neo-brutalism 新粗獷主義 / Neo-Brutalism
@@ -159,6 +161,8 @@
 ✅ japanese-zen 日式留白 / Japanese Ma
 ✅ cyber-hud 科幻儀表 HUD / Sci-Fi Telemetry HUD
 ✅ warm-saas 暖調現代產品風 / Warm Modern SaaS
+✅ e-paper 電子紙介面 / E-Paper Interface
+✅ wayfinding 導視系統 / Wayfinding Design
 
 ## 06 typography 字體排印（14）
 
@@ -218,7 +222,7 @@
 ✅ compact-density 緊湊密集 / Compact Density
 ✅ eight-point-grid 8 點格線 / 8-Point Grid
 
-## 09 motion 動態效果（26）
+## 09 motion 動態效果（28）
 
 動態強度 `intensity`（單選）
 ✅ none 不使用動態 / No Motion
@@ -249,6 +253,8 @@
 ✅ shared-pill 滑動選中指示 / Sliding Active Indicator
 ✅ split-curtain 幾何遮罩揭示 / Clip-Path Curtain Reveal
 ✅ kinetic-type-hover 文字滾動懸停 / Kinetic Rolling Text
+✅ list-reorder 清單重排過渡 / Animated List Reordering
+✅ completion-feedback 操作完成回饋 / Success Feedback
 
 注意：`web.motion.none` 與所有 `effect` 互斥，新增效果時要把它加進 `none` 的 `conflicts`。每個新效果需要一個新的動態預覽（見 HANDOFF「需要新的預覽能力時」）。
 

@@ -2,7 +2,7 @@
 
 給接手這個專案的人或 AI。讀完這份與 `docs/AUTHORING.md` 就能繼續做，不需要回頭翻對話紀錄。
 
-最後更新：2026-11-29。更新這份文件時請同步改這一行與「目前進度」。
+最後更新：2026-12-18。更新這份文件時請同步改這一行與「目前進度」。
 
 ## 這個專案是什麼
 
@@ -39,6 +39,7 @@
 python3 -m http.server 4173        # 本機預覽，開 http://localhost:4173
 node scripts/validate.mjs          # 資料與原始碼檢查，必須「檢查通過」
 node --test "tests/*.test.mjs"     # 全部要過
+npm run test:browser               # 真的開 Chrome 跑流程（零相依；可用 CHROME_PATH 指定路徑）
 node scripts/assemble.mjs web --preset saas-landing --name "Tidepool"   # 印出提示詞
 UPDATE_GOLDEN=1 node --test "tests/*.test.mjs"   # 模組或範本改動後更新 golden
 ```
@@ -64,7 +65,7 @@ css/app.css             站台樣式
 css/preview.css         預覽基元（.pv-*）；刻意中性，不跟站台外觀
 data/schema.js          常數：TAGS、WIRE_PRIMS、PREVIEW_FONTS、MOTION_NAMES、LIMITS、BANNED、VAGUE
 data/facets.js          面向（陰影、圓角、漸層、深淺色）與可用的值
-data/registry.js        主題的動態載入表（目前只有 web）
+data/registry.js        主題的動態載入表（web、dashboard、video、image、flow）
 data/styles.js          內建的個人風格
 data/web/index.js       步驟、類別順序
 data/web/NN-<類別>.js   每類一檔
@@ -80,7 +81,7 @@ js/store.js, state.js   狀態容器與操作
 js/persist.js           localStorage（key: ag_formula_hub_v4）、清理、v3 遷移、網址片段
 js/main.js              啟動
 scripts/validate.mjs    檢查；scripts/assemble.mjs 命令列組裝
-tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配方的提示詞快照
+tests/                  fixture.mjs 是測試用小主題；golden/ 是每個配方的提示詞快照；browser/ 是瀏覽器測試
 ```
 
 資料流：使用者操作 → `state.js` 的 action → `engine` 純函式算出新配方 → `store.set` → 各個 view 訂閱後重繪。`catalog.js` 在配方變動時只修補卡片的選取狀態，換步驟才整個重繪，這樣焦點不會跑掉。
@@ -105,6 +106,8 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 | P11 Phase A 獨立頂層主題「儀表板」完整圖鑑與 SVG 圖表知識庫 | 完成（2026-11-29，合併回 `main` `bd958fa` 並上線） |
 | P11 Phase B 儀表板專屬互動沙盒與可拖放本機 CSV 單檔 HTML 匯出 | 完成（2026-11-29，合併回 `main` `07c0758` 並上線） |
 | P12 換版型輪換防重複、全版型骨架視覺差異補齊與門檻語意修正 | 完成（2026-11-29，分支 `p12-layout-parity-polish`） |
+| 12/1 增補：任務板與步驟工作台、兩期比較與聚焦檢視、儀表板動態類別 | 完成（2026-12-01，`ab3c7af`、`e3b4e8c`、`e0b1ba5`） |
+| P13 提示詞實測、精簡版、自動化瀏覽器測試與拆檔 | 完成（2026-12-18，分支 `p13-quality`） |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -289,6 +292,53 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是三個配
 - **無重複版型抽換與精簡優先序（`js/state.js`）**：`rerollDimension()` 對單一單選維度（`layout`）改採無放回洗牌牌組（`rerollDecks`），保證 `dashboard` 連續 7 次與 `web` 連續 18 次抽換皆一輪不重複且顯著切換名稱；`trimToLimit()` 補齊 `dashboard` 全部選填類別。
 - **7 種儀表板版型與 18 種網頁版型全面實作結構差異（`js/preview/dashboard-sandbox.js`、`css/dashboard-sandbox.css`、`js/preview/composite.js`、`css/composite.css`）**：`dashboard` 全數 7 種骨架於全螢幕沙盒與右欄縮圖皆呈不同結構（`modular-bento` 8:4 拼格、`single-viewport-wall` 三欄單屏牆、`multi-channel` 遙測窄條＋垂直同步示波軌、`f-hierarchy` 7:3 焦點配置等）；`web` 區分 `sidebar-shell` / `sticky-sidebar` / `master-detail` / `command-center` / `scrollytelling` / `canvas-workspace` 等側欄與格線結構。
 - **門檻圖例語意修正與彈窗內建回饋條（`js/preview/dashboard-sandbox.js`、`js/preview/export-dashboard-html.js`、`js/ui/live-preview.js`）**：區分 `upper-danger`（紅帶在上方）、`lower-danger`（紅帶在下方，如水下回撤）與 `target`（綠虛線目標值，如投組淨值 135pts 不再畫紅區）；彈窗頂層加入 `.pm-feedback` 即時切換通知條並於切換版型時捲軸回頂。
+
+## 12/1 增補（補記）
+
+- `js/preview/task-workbench.js`：可拖放的看板與三步驟工作台，對應 `web.layout.kanban`、`web.layout.step-workbench` 與 `list-reorder`、`completion-feedback` 兩個動態；即時預覽與匯出的 HTML 共用同一份程式與樣式。
+- `js/preview/analysis-workbench.js`：兩期比較（兩張圖用相同縱軸尺度）、聚焦檢視；儀表板新增 `13-motion.js` 動態類別。
+- 個人風格面板與篩選列分開排版（`css/app.css`）。
+
+## P13 收尾（2026-12-18，分支 `p13-quality`）
+
+### 提示詞實測
+
+五份配方（SaaS 落地頁、在地店家、線上小工具、經營看板、產品預告片）各填入真實情境，交給 Codex（gpt-6.1-sol，中等思考）與全新的 Claude Sonnet 製作，再用無頭 Chrome 開啟成品、截圖並檢查 375／768／1280 三種寬度。沒有一份先反問，區塊順序都正確，也都附上「我的假設」。
+
+| 發現 | 處理 |
+|---|---|
+| 看板配方預設用 React＋ECharts；Codex 的環境不能連網裝套件，交出沒執行過的程式，開啟後整頁空白 | `executive-kpi`、`project-capacity` 改用單檔離線；範本新增「套件裝不起來就改用免安裝做法，不要交付沒執行過的成品」 |
+| 影片配方同時選「硬切」（不得有過渡）與「匹配剪接」（要形變），兩家都指出矛盾 | 四種轉場都改寫成各自適用的接點，可以同時選 |
+| 開場段 3 秒放不下「進場＋停留 1.5 秒以上」 | 開場長度改以文字讀得完為準；遮罩文字的停留下限改為 1.5 秒 |
+| 滿版照片的佔位說明壓在標題底下 | 兩個圖像模組改為把說明放角落 |
+| 腳本的全域函式取名 `top`，撞到瀏覽器內建名稱，整支影片空白 | 三個開發型範本都要求把腳本包在立即執行函式裡 |
+| 沒附網站圖示，主控台有 404；看板小字對比不到 4.5:1 | 寫進驗收清單 |
+
+修正後重跑了看板與影片的完整版，以及五份精簡版，共 12 次，最後的版本都正常。**沒驗證**：Antigravity（橋接工具指定的 Gemini 3.8 Flash 已下架）、ChatGPT 網頁版、其餘 27 個配方。每份只跑一次，結果會有隨機性。
+
+### 精簡版提示詞
+
+- `recipe.detail`（`full`／`lite`），右欄「完整版／精簡版」切換，會存檔與匯出；分享連結不含這個設定。只有開發型主題（範本 `kind: "build"`）才有。
+- 做法是確定性的：每個模組取開頭的完整句子（滿 30 字為止，`leadSentences()`），省略英文名與模組的逐項驗收；範本零件標 `keepFull: true` 的類別（交付技術）保留全文。**因此模組的第一句必須就是核心要求**（已寫進 `AUTHORING.md`）。
+- 長度約為完整版的 55% 到 68%。實測 5 個情境都做得出完整成品；代價是細節變少，例如定價表不會一定有月繳年繳切換。
+
+### 成品截圖
+
+配方加上 `result: "替代文字"`，並放一張 `assets/results/<主題>-<配方>.webp`（768×480），起點頁的配方卡就會顯示。validate 會檢查檔案存在。目前 5 張，都是實測的真實產出。
+
+### 測試與 CI
+
+- `tests/browser/`：`chrome.mjs` 用 Node 內建 WebSocket 直接控制 Chrome，沒有任何套件。`app.test.mjs` 走主要流程，`preview.test.mjs` 把每個網頁與儀表板模組都畫一次、並開啟每個配方匯出的 HTML。
+- `.github/workflows/check.yml`：推送與 PR 時跑資料檢查、單元測試與瀏覽器測試。
+
+### 拆檔
+
+`composite.js` → `composite-model.js`、`composite-sections.js`；`dashboard-sandbox.js` → `dashboard-model.js`、`dashboard-parts.js`；`catalog.js` → `catalog-start.js`、`catalog-card.js`、`icons.js`。原本的檔案仍匯出相同的名稱。拆檔前後比對過 846 份輸出（每個模組的預覽、匯出檔、每個步驟的頁面），完全相同。
+
+### 待辦
+
+- **匯出的網頁原型覆蓋不足**：38 種區塊裡只有一部分有專屬畫面，其餘用同一張通用卡片代替，元件也不會輸出。例如「實體硬體感互動控台」匯出後幾乎是空的。
+- 其餘配方的實測與成品截圖。
 
 ## 已知的小問題
 

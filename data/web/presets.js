@@ -8,6 +8,7 @@ export default [
   {
     id: "saas-landing",
     zh: "SaaS 產品落地頁",
+    result: "排班工具的行銷頁：左邊大標題與試用按鈕，右邊是一週班表的介面畫面",
     what: "標準的產品行銷單頁：首屏、信任、功能、定價、問答、號召。",
     picks: {
       "site-type": ["web.site-type.saas-landing"],
@@ -141,6 +142,7 @@ export default [
   {
     id: "web-tool",
     zh: "線上小工具",
+    result: "深色的分帳工具：左邊輸入每人付款，右邊列出誰該轉給誰多少",
     what: "打開就能用的單頁工具：輸入區在最上方，結果一鍵複製，說明放在下面。",
     picks: {
       "site-type": ["web.site-type.web-tool"],
@@ -210,6 +212,7 @@ export default [
   {
     id: "local-business",
     zh: "在地店家",
+    result: "豆花店的網站：滿版照片上放大標題、營業時間與來店按鈕",
     what: "咖啡店、工作室這類店家的網站：實景照片、故事、評價、地圖與聯絡方式。",
     picks: {
       "site-type": ["web.site-type.local-business"],

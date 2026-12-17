@@ -6,6 +6,7 @@ export default [
   {
     id: "product-teaser",
     zh: "產品預告片",
+    result: "預告片的一格畫面：左邊大字「自動排班」，右邊是黑底白格的班表",
     what: "30 秒橫式：鉤子、痛點、功能特寫、操作示範、結尾號召，乾淨的網格風格。",
     picks: {
       "video-type": v("video-type", "product-teaser"),

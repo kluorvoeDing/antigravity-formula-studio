@@ -71,6 +71,10 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       setRecipe({ ...store.get().recipe, onUnclear: value === "ask" ? "ask" : "assume" });
     },
 
+    setDetail(value) {
+      setRecipe({ ...store.get().recipe, detail: value === "lite" ? "lite" : "full" });
+    },
+
     resetRecipe() {
       if (!confirm("要清空目前的配方與專案簡述嗎？這個動作無法復原。")) return;
       rerollDecks.clear();

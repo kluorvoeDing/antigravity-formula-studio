@@ -107,6 +107,7 @@ export function sanitize(domain, input) {
   recipe.styleId = typeof src.styleId === "string" ? src.styleId.slice(0, 80) : null;
   recipe.colorPalette = typeof src.colorPalette === "string" && /^[a-z0-9._:-]{3,80}$/i.test(src.colorPalette) ? src.colorPalette : null;
   recipe.onUnclear = src.onUnclear === "ask" ? "ask" : "assume";
+  recipe.detail = src.detail === "lite" ? "lite" : "full";
 
   const picks = src.picks && typeof src.picks === "object" && !Array.isArray(src.picks) ? src.picks : {};
   const seen = new Set();

@@ -2,7 +2,7 @@
 
 一步一步挑選模組，組出一份**任何 AI 都看得懂**的完整規格。每個模組同時教一個名詞：長什麼樣、何時用、何時別用。
 
-- `index.html`：步驟式圖鑑 + 提示詞組裝器（支援網頁生成、動態影片、圖片生成、Flow 影片四個主題）。
+- `index.html`：步驟式圖鑑 + 提示詞組裝器（支援網頁生成、儀表板、動態影片、圖片生成、Flow 影片五個主題）。
 - `showreel.html`：30 秒 WebGL2 動態影片（獨立頁面，與組裝器無關）。
 
 ## 本機預覽
@@ -23,6 +23,12 @@ node scripts/validate.mjs
 
 ```bash
 node --test "tests/*.test.mjs"
+```
+
+瀏覽器測試（需要 Chrome，不需安裝套件）：
+
+```bash
+npm run test:browser
 ```
 
 在終端機印出某個配方的提示詞：

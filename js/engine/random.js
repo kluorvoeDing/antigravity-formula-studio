@@ -26,7 +26,7 @@ function target(group, recipe, rng) {
 
 function roll(domain, base, rng) {
   const ix = indexDomain(domain);
-  let recipe = { ...defaultRecipe(domain), brief: base.brief, styleId: base.styleId, onUnclear: base.onUnclear };
+  let recipe = { ...defaultRecipe(domain), brief: base.brief, styleId: base.styleId, onUnclear: base.onUnclear, detail: base.detail ?? "full" };
   for (const category of domain.categories) {
     for (const group of category.groups) {
       const want = target(group, recipe, rng);

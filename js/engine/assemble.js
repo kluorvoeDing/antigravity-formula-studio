@@ -6,10 +6,24 @@ function fill(text, brief) {
   return text.replace(/\{(\w+)\}/g, (_, key) => (brief[key] ?? "").trim());
 }
 
-function moduleLine(module, prefix, en) {
+/** 精簡版用的指示句：從頭取完整句子，取滿 min 個字就停。模組的第一句都是核心要求，後面是細節。 */
+export function leadSentences(text, min = 30) {
+  let out = "";
+  for (const sentence of text.match(/[^。]+。?/g) ?? [text]) {
+    out += sentence;
+    if ([...out].length >= min) break;
+  }
+  return out;
+}
+
+/** 精簡版只用在開發型主題；圖片與鏡頭的提示詞本來就短。 */
+export const hasLite = (domain) => domain.template?.kind === "build";
+
+function moduleLine(module, prefix, en, lite) {
   if (en) return module.promptEn;
-  const name = `${module.zh}（${module.en}）`;
-  return prefix ? `${prefix}：${name}——${module.prompt}` : `${name}：${module.prompt}`;
+  const name = lite ? module.zh : `${module.zh}（${module.en}）`;
+  const prompt = lite ? leadSentences(module.prompt) : module.prompt;
+  return prefix ? `${prefix}：${name}——${prompt}` : `${name}：${prompt}`;
 }
 
 /** 合併行與鏡頭段落用的短句：英文範本用 promptEn，否則用 prompt。 */
@@ -83,7 +97,7 @@ function renderPart(part, ctx) {
       const english = en && part.lang !== "zh";
       const chosenPal = part.category === "color" ? parseColorPalette(recipe.colorPalette) : null;
       const lines = entries.map(({ module }) => {
-        let text = moduleLine(module, part.prefix, english);
+        let text = moduleLine(module, part.prefix, english, ctx.lite && !part.keepFull);
         if (chosenPal && chosenPal.moduleId === module.id && !english) {
           const swatches = chosenPal.palette.colors.map((c) => `${c.name} ${c.hex.toUpperCase()}`).join("、");
           text += ` 指定建議配色「${chosenPal.palette.name}」：${swatches}。`;
@@ -154,7 +168,8 @@ function renderPart(part, ctx) {
       return (style?.avoid ?? []).map((text) => ({ text, format: "bullets" }));
     case "accept": {
       const lines = [];
-      for (const section of template.sections) {
+      // 精簡版不逐項重述模組的驗收條件，只留整體的檢查。
+      for (const section of ctx.lite ? [] : template.sections) {
         for (const p of section.parts) {
           for (const { module } of picksOf(ctx, partCategories(p))) {
             if (module.accept) lines.push({ text: module.accept, format: "checklist", moduleId: module.id });
@@ -202,7 +217,7 @@ function formatLines(lines) {
 export function assemble(domain, recipe, style = null) {
   const ix = indexDomain(domain);
   const template = domain.template;
-  const ctx = { ix, recipe, style: domain.personalStyle ? style : null, template, emitted: new Set() };
+  const ctx = { ix, recipe, style: domain.personalStyle ? style : null, template, lite: recipe.detail === "lite" && hasLite(domain), emitted: new Set() };
   const blocks = [];
   const used = new Set();
 

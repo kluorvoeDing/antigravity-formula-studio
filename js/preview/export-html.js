@@ -145,7 +145,7 @@ export function buildPrototypeHtml(domain, recipe, personalStyle = null) {
       --font-body: ${v["--cp-font-body"]};
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.65; min-height: 100vh; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.65; min-height: 100vh; overflow-wrap: anywhere; }
     .shell { max-width: 1180px; margin: 0 auto; padding: 24px 20px 80px; display: ${hasSidebar || hasRightRail ? "grid" : "block"}; grid-template-columns: ${hasSidebar && hasRightRail ? "200px minmax(0, 1fr) 200px" : hasSidebar ? "220px minmax(0, 1fr)" : "minmax(0, 1fr) 220px"}; gap: 20px; }
     .side { position: sticky; top: 20px; align-self: start; padding: 14px; border: var(--border); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
     .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }

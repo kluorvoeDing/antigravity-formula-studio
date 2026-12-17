@@ -1,0 +1,24 @@
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 資料與原始碼檢查
+        run: npm run validate
+      - name: 單元測試
+        run: npm test
+      - name: 瀏覽器測試
+        run: npm run test:browser

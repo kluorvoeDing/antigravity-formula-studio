@@ -2,6 +2,7 @@
 // 用法：node scripts/validate.mjs [--allow-empty] [data/web/03-section.js ...]
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { TAGS, CAPABILITIES, PREVIEW_KINDS, WIRE_PRIMS, PREVIEW_FONTS, MOTION_NAMES, FRAME, CHART_KINDS, LIMITS, BANNED, VAGUE } from "../data/schema.js";
 import { FACETS } from "../data/facets.js";
@@ -335,6 +336,11 @@ export function validateDomain(domain, { allowEmpty = false } = {}) {
   for (const preset of domain.presets ?? []) {
     if (presetIds.has(preset.id)) errors.push(`配方 id 重複：${preset.id}`);
     presetIds.add(preset.id);
+    if (preset.result !== undefined) {
+      checkLen(errors, `配方 ${preset.id}`, "result", preset.result, [10, 60]);
+      const shot = `assets/results/${domain.id}-${preset.id}.webp`;
+      if (!existsSync(path.join(ROOT, shot))) errors.push(`配方 ${preset.id}：有 result 但找不到截圖 ${shot}`);
+    }
     const { dropped, recipe } = sanitize(domain, { picks: preset.picks });
     if (dropped.length) errors.push(`配方 ${preset.id}：含不合法的選取 ${dropped.join("、")}`);
     for (const issue of check(domain, recipe)) {

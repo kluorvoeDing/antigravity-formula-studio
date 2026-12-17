@@ -2,7 +2,7 @@
 import { h, mount } from "./dom.js";
 import { indexDomain, orderedPicks } from "../engine/domain.js";
 import { check, capabilities, SOFT_LIMIT } from "../engine/check.js";
-import { assemble } from "../engine/assemble.js";
+import { assemble, hasLite } from "../engine/assemble.js";
 import { currentStyle } from "../state.js";
 import { exportData, encodeShare } from "../persist.js";
 import { createLivePreview } from "./live-preview.js";
@@ -228,6 +228,22 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
     return groups;
   }
 
+  /** 完整版／精簡版切換。 */
+  function detailSwitch(current) {
+    const option = (value, label, hint) =>
+      h(
+        "button",
+        { type: "button", "aria-pressed": String(current === value), data: { detail: value }, title: hint, on: { click: () => { actions.setDetail(value); el.querySelector(`[data-detail="${value}"]`)?.focus(); } } },
+        label,
+      );
+    return h(
+      "div",
+      { class: "detail-switch", role: "group", "aria-label": "提示詞詳細程度" },
+      option("full", "完整版", "每個模組的所有細節與逐項驗收條件"),
+      option("lite", "精簡版", "每個模組只留核心要求，驗收只留整體檢查"),
+    );
+  }
+
   function render(state) {
     const style = currentStyle(state);
     const issues = check(domain, state.recipe, style);
@@ -369,7 +385,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
           "header",
           { class: "prompt-head" },
           h("h2", {}, "提示詞"),
-          h("span", { class: ["prompt-meta", count > SOFT_LIMIT && "is-over"] }, `${count} 個模組`),
+          h("span", { class: ["prompt-meta", count > SOFT_LIMIT && "is-over"] }, `${count} 個模組，約 ${[...output].length.toLocaleString("en-US")} 字`),
           h(
             "button",
             {
@@ -382,6 +398,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
             "複製提示詞",
           ),
         ),
+        hasLite(domain) && !manual && detailSwitch(state.recipe.detail),
         needs.length > 0 && h("p", { class: "needs-note" }, `這份配方需要能${needs.map((n) => CAPABILITY_TEXT[n]).join("、")}的 AI 工具。只能聊天的工具會改成逐檔輸出程式碼。`),
         manual && h("p", { class: "manual-note" }, "手動編輯中：之後更改配方不會更新這裡的文字。"),
         body,

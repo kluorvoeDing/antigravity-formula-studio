@@ -55,6 +55,7 @@
  * @property {Record<string, string[]>} picks  categoryId → moduleId[]
  * @property {string|null} styleId
  * @property {"assume"|"ask"} onUnclear
+ * @property {"full"|"lite"} detail  提示詞詳細程度（精簡版只用在開發型主題）
  *
  * @typedef {Object} Style  個人風格
  * @property {string} id

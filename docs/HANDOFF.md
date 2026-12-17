@@ -49,9 +49,9 @@ UPDATE_GOLDEN=1 node --test "tests/*.test.mjs"   # 模組或範本改動後更�
 ## Git 與部署
 
 - `redesign` 已於 2026-11-16 合併回 `main`（快轉），兩者一致。之後直接在 `main` 開新分支工作即可。舊版保留在標籤 `v2.5`。
-- **正式站目前跑的是 `main` 的內容**（2026-11-29 部署，含 P11 儀表板主題＋互動沙盒＋離線 CSV 匯出，及 P12 版型無重複抽換、7/18 版型結構視覺對齊與門檻語意修正）：<https://antigravity-formula-studio.vercel.app>
-- GitHub **沒有**連動 Vercel。上線靠 CLI：`vercel deploy --prod --yes`。預覽部署（不加 `--prod`）需要登入 Vercel 才看得到。
-- **預設自動合併與部署正式站（2026-11-29 起使用者已核准）**：只要 `node scripts/validate.mjs`、`npm test` 與無頭瀏覽器實機視覺檢查全部通過（0 錯誤），預設直接快轉合併回 `main`、推送至 GitHub（`git push origin main`）並執行 `vercel deploy --prod --yes` 上線與線上健康檢查，不需另行詢問。僅在驗證失敗、合併衝突、破壞性改動或使用者該次明確指示「先不要部署」時停下來回報。
+- **正式站跑的是 `main` 的內容**（2026-12-18 部署，含 P13）：<https://antigravity-formula-studio.vercel.app>
+- GitHub **已連動** Vercel（2026-12-18 確認）：推送到 `main` 就會自動部署正式站，不要再另外執行 `vercel deploy --prod`，否則會重複部署。
+- **預設自動合併與部署正式站（2026-11-29 起使用者已核准）**：只要 `node scripts/validate.mjs`、`npm test` 與無頭瀏覽器實機視覺檢查全部通過（0 錯誤），預設直接快轉合併回 `main`、推送至 GitHub（`git push origin main`）（推送後 Vercel 自動上線），再做線上健康檢查，不需另行詢問。僅在驗證失敗、合併衝突、破壞性改動或使用者該次明確指示「先不要部署」時停下來回報。
 - 退回舊版：`git checkout v2.5` 後 `vercel deploy --prod`，或在 Vercel 後台把上一個正式部署重新 promote。
 - 部署後檢查：`/.env.local`、`/output/…`、`/scripts/…`、`/tests/…`、`/docs/…` 都應回 404（由 `.vercelignore` 控制）。
 - commit 訊息用英文、祈使句，結尾加上當下模型的 `Co-Authored-By` 行。

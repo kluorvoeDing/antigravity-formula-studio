@@ -3,6 +3,8 @@ scripts/
 tests/
 docs/
 .claude/
+.github/
+.playwright-mcp/
 *.py
 render_video.mjs
 README.md

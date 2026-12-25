@@ -308,9 +308,17 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
         "header",
         { class: "recipe-head" },
         h("h2", {}, "你的配方"),
+        h("div", { class: "history-tools" },
+          h("button", { type: "button", disabled: !actions.canUndo(), on: { click: actions.undo } }, "↶ 復原"),
+          h("button", { type: "button", disabled: !actions.canRedo(), on: { click: actions.redo } }, "↷ 重做"),
+        ),
         h(
           "span",
           { class: "recipe-tools" },
+          h("button", { type: "button", class: "text-button", on: { click: () => {
+            el.querySelector(".prompt-text").focus({ preventScroll: true });
+            el.scrollTop = el.scrollHeight;
+          } } }, "看提示詞 ↓"),
           h("button", { type: "button", class: "text-button", on: { click: openBookmarks } }, `收藏 (${(state.savedRecipes ?? []).filter((b) => b.domainId === domain.id).length})`),
           h("button", { type: "button", class: "text-button", on: { click: shareLink } }, "分享連結"),
           h("button", { type: "button", class: "text-button", on: { click: exportRecipe } }, "匯出"),
@@ -408,7 +416,7 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
           manual
             ? h("button", { type: "button", class: "text-button", on: { click: () => actions.setManual(null) } }, "放棄修改，重新同步")
             : h("button", { type: "button", class: "text-button", on: { click: () => actions.setManual(text) } }, "手動編輯"),
-          h("button", { type: "button", class: "text-button", on: { click: () => download(`${safeFileName(brief, domain)}.txt`, output) } }, "下載 .txt"),
+          h("button", { type: "button", class: "text-button", on: { click: () => download(`${safeFileName(brief, domain)}.txt`, latest.output) } }, "下載 .txt"),
         ),
       ),
     );
@@ -426,7 +434,12 @@ export function mountRecipe(el, store, domain, actions, toast, { openModule, bui
       onUpdate(latest);
     }
     const typing = state.manualText !== null && prev.manualText !== null && state.recipe === prev.recipe && state.styles === prev.styles;
-    if (typing) return;
+    if (typing && state.rev === prev.rev && state.savedRecipes === prev.savedRecipes) {
+      el.querySelector(".prompt-meta").textContent =
+        `${latest.count} 個模組，約 ${[...latest.output].length.toLocaleString("en-US")} 字`;
+      el.querySelector(".history-tools button:last-child").disabled = !actions.canRedo();
+      return;
+    }
     if (state.recipe !== prev.recipe || state.styles !== prev.styles || state.manualText !== prev.manualText || state.savedRecipes !== prev.savedRecipes) render(state);
   });
   render(store.get());

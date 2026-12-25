@@ -74,7 +74,10 @@ const styleEditor = createStyleEditor(document.body, actions);
 const drawer = createDrawer(document.getElementById("recipe"), { copy: () => recipeView.copy() });
 
 const stepIndex = (id) => domain.steps.findIndex((s) => s.id === id);
-const setHue = (state) => (document.body.dataset.hue = String(stepIndex(state.stepId)));
+const setHue = (state) => {
+  document.body.dataset.hue = String(stepIndex(state.stepId));
+  drawer.setAtlas(domain.id === "dashboard" && state.stepId === "charts" && !state.query.trim());
+};
 setHue(initial);
 
 mountSteps(document.getElementById("steps"), store, domain, actions);
@@ -124,14 +127,22 @@ const catalogView = mountCatalog(document.getElementById("catalog"), store, doma
 mountThemeToggle(document.getElementById("theme-toggle"));
 
 let saveTimer;
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!writeStorage(STORAGE_KEY, snapshot(store.get(), builtinStyles))) toast("瀏覽器無法儲存配方，請先匯出備份。");
+}
+window.addEventListener("pagehide", flushSave);
 store.subscribe((state, prev) => {
+  if (state.query !== prev.query) searchInput.value = state.query;
+  if (state.stepId !== prev.stepId || state.query !== prev.query) setHue(state);
   if (state.stepId !== prev.stepId) {
-    setHue(state);
     const hash = `#${domain.id}/${state.stepId}`;
     if (location.hash !== hash) history.pushState(null, "", hash);
   }
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => writeStorage(STORAGE_KEY, snapshot(state, builtinStyles)), 300);
+  saveTimer = setTimeout(flushSave, 300);
 });
 
 // 分享連結：?r=模組清單。套用後從網址移除，避免重新整理時再套用一次。
@@ -162,8 +173,15 @@ window.addEventListener("hashchange", followHash);
 
 // 快速鍵：/ 搜尋、Esc 離開搜尋、[ 與 ] 切換上一步與下一步（輸入文字時不作用）
 document.addEventListener("keydown", (event) => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.altKey || event.isComposing || document.querySelector("dialog[open]")) return;
   if (event.target.closest("input, textarea, select, dialog, [contenteditable]")) return;
+  if (event.metaKey || event.ctrlKey) {
+    if (event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      event.shiftKey ? actions.redo() : actions.undo();
+    }
+    return;
+  }
   if (event.key === "/") {
     event.preventDefault();
     searchInput.focus();

@@ -1,3 +1,5 @@
+import { renderPlate } from "./plates.js";
+import { researchPlot } from "./research-plot.js";
 // 零依賴單檔儀表板 HTML 原型產生器：內嵌設計變數、範例數據、多通道 SVG 同步準星圖、CSV/JSON 拖放解析、保峰降採樣與 @media print 列印樣式。
 import { offlineDomSource } from "../ui/dom.js";
 import { analysisWorkbench, analysisCss, markChangedValues } from "./analysis-workbench.js";
@@ -24,6 +26,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
   const model = buildDashboardModel(domain, recipe, personalStyle);
   const v = model.cssVars;
   const initData = {
+    research: model.charts.filter(chart => chart.lesson),
     title: model.title,
     tagline: model.tagline,
     dataset: model.dataset,
@@ -113,6 +116,9 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       .panel { border: 1px solid #cbd5e1 !important; background: #ffffff !important; break-inside: avoid; }
     }
     ${analysisCss}
+    #research-examples { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+    #research-examples article { min-width:0; break-inside:avoid; }
+    #research-examples svg { display:block; width:100%; background:white; margin:10px 0; }
   </style>
 </head>
 <body class="db-style-${escHtml(model.styleSlug)}">
@@ -169,11 +175,27 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
         </table>
       </div>
     </section>
+    <section id="research-examples"></section>
   </main>
 
   <script>
     const INIT = ${safeJsonEmbed(initData)};
     ${offlineDomSource()}
+    ${renderPlate}
+    ${researchPlot}
+    const research = document.getElementById("research-examples");
+    if (!INIT.research.length) research.remove();
+    for (const chart of INIT.research) {
+      const example = h("div");
+      const select = h("select", { "aria-label": chart.zh + "案例" },
+        chart.lesson.cases.map(([name], index) => h("option", { value: String(index) }, name)));
+      const update = () => example.replaceChildren(researchPlot(chart.type, select.selectedIndex === 1, null, chart.figurePalette),
+        h("p", {}, chart.lesson.cases[select.selectedIndex][1]));
+      select.addEventListener("change", update);
+      research.append(h("article", { class: "panel" }, h("h3", {}, chart.zh),
+        h("p", {}, "教學模擬資料 · 不隨匯入檔案變動"), h("p", {}, chart.lesson.question), select, example));
+      update();
+    }
     ${analysisWorkbench}
     ${markChangedValues}
     const analysisState = {};

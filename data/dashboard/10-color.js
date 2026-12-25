@@ -1,3 +1,4 @@
+import { inks, paperId } from "./inks.js";
 export default {
   id: "color",
   zh: "數據色階系統",
@@ -123,6 +124,15 @@ export default {
           { hex: "#DC2626", name: "超標紅", share: 12 },
         ],
       },
+    },
+    {
+      id: paperId, zh: "科研圖版色票", en: "Scientific Figure Palette",
+      what: "白底細軸搭配低飽和分組色，在同一組圖版間固定類別色與座標樣式。",
+      when: ["論文圖組與跨實驗比較"], avoid: ["需要醒目的即時安全警報"],
+      prompt: "科研圖版使用純白底、深灰細軸、淡水平參考線與低飽和半透明填色。將小型圖例置於留白，統一圖組字級與單位，並以線型或標記區分類別。告警仍須另用明確符號。",
+      accept: "同一類別跨圖保持一致，刻度、單位及圖例可讀。",
+      tags: ["儀表板","科研繪圖","數據色階"],
+      preview: { kind: "palette", colors: inks[0].colors },
     },
   ],
 };

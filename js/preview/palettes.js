@@ -1,6 +1,8 @@
+import { inks, paperId } from "../../data/dashboard/inks.js";
 // 每個「色彩策略」模組底下的具體建議配色組合（共 10 組策略 × 4 組具體色票 = 40 組）。
 
 export const COLOR_PALETTES = {
+  [paperId]: inks,
   "web.color.mono-accent": [
     {
       id: "cobalt-ink",

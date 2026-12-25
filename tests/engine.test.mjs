@@ -478,9 +478,9 @@ test("buildPrototypeHtml 依配方輸出完整樣式材質與零依賴動態效�
   assert.match(html, /box-shadow: inset 0 0 0 8px/);
 });
 
-test("dashboard 全部 5 組數據色階具備 4 組有效色票並可寫入提示詞與切換清除", () => {
+test("dashboard 全部 6 組數據色階具備 4 組有效色票並可寫入提示詞與切換清除", () => {
   const colorCat = dashboard.categories.find((c) => c.id === "color");
-  assert.equal(colorCat.modules.length, 5);
+  assert.equal(colorCat.modules.length, 6);
   for (const mod of colorCat.modules) {
     const list = COLOR_PALETTES[mod.id];
     assert.ok(Array.isArray(list) && list.length === 4, `${mod.id} 應有 4 組建議配色`);
@@ -501,9 +501,9 @@ test("dashboard 全部 5 組數據色階具備 4 組有效色票並可寫入提�
   assert.equal(switched.colorPalette, null);
 });
 
-test("dashboard 全部 22 張統計圖表均具備 chart 預覽與資料／判讀／誤用知識", () => {
+test("dashboard 全部 43 張統計圖表均具備 chart 預覽與資料／判讀／誤用知識", () => {
   const chartCat = dashboard.categories.find((c) => c.id === "chart");
-  assert.equal(chartCat.modules.length, 22);
+  assert.equal(chartCat.modules.length, 43);
   for (const mod of chartCat.modules) {
     assert.equal(mod.preview?.kind, "chart", `${mod.id} 應採用 chart 預覽`);
     assert.ok(mod.dataShape && mod.readTip && mod.pitfall, `${mod.id} 必須含 dataShape/readTip/pitfall`);

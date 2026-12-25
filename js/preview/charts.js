@@ -1,13 +1,13 @@
+import { inks } from "../../data/dashboard/inks.js";
+import { researchPlot } from "./research-plot.js";
 // 統計與分析圖表卡片預覽（純 SVG，零外部依賴，嚴格遵守 CSP）。
 import { h, svg } from "../ui/dom.js";
 
-const DEFAULT_PAL = ["#1D4ED8", "#0F766E", "#D97706", "#DC2626"];
+const DEFAULT_PAL = inks[0].colors.map(c => c.hex);
 const INK = "#1F2937";
 const MUTED = "#6B7280";
 const GRID = "#E5E7EB";
-const RED = "#DC2626";
-const GREEN = "#059669";
-const AMBER = "#D97706";
+
 
 const el = (tag, attrs, ...children) => svg(tag, attrs, children);
 const txt = (x, y, text, extra = {}) =>
@@ -23,6 +23,10 @@ function pts(coords) {
 
 function renderChartSvg(spec) {
   const pal = Array.isArray(spec.palette) && spec.palette.length >= 2 ? spec.palette : DEFAULT_PAL;
+  const monochrome = pal[0] === "#313441";
+  const RED = monochrome ? "#464646" : "#BD5065";
+  const GREEN = monochrome ? "#878787" : "#578C83";
+  const AMBER = monochrome ? "#656565" : "#AC7747";
   const c0 = pal[0];
   const c1 = pal[1];
   const c2 = pal[2] ?? AMBER;
@@ -49,7 +53,7 @@ function renderChartSvg(spec) {
       break;
     }
     case "threshold-band": {
-      nodes.push(el("rect", { x: 20, y: 12, width: 228, height: 30, fill: "#FEE2E2", opacity: "0.8" }));
+      nodes.push(el("rect", { x: 20, y: 12, width: 228, height: 30, fill: monochrome ? "#eeeeee" : "#FEE2E2", opacity: "0.8" }));
       nodes.push(...hGrid([42, 74, 106], 20, 248));
       nodes.push(el("line", { x1: 20, y1: 42, x2: 248, y2: 42, stroke: RED, "stroke-width": "1.1", "stroke-dasharray": "4 2.5" }));
       nodes.push(txt(24, 24, "危險區 > 130°C", { fill: RED, "font-size": "7.5", "font-weight": "700" }));
@@ -224,14 +228,14 @@ function renderChartSvg(spec) {
       ];
       shades.forEach((row, r) => {
         row.forEach((v, c) => {
-          const fill = v >= 0 ? c0 : RED;
-          const op = Math.max(0.15, Math.abs(v));
+          const fill = v >= 0 ? c0 : c1;
+          const op = r === c ? 1 : Math.abs(v);
           nodes.push(el("rect", { x: 42 + c * 32, y: 12 + r * 20, width: 29, height: 17, rx: 2, fill, opacity: op.toFixed(2) }));
         });
       });
       nodes.push(txt(12, 23, "V1", { "font-size": "7" }), txt(12, 43, "V2", { "font-size": "7" }), txt(12, 63, "T1", { "font-size": "7" }), txt(12, 83, "P", { "font-size": "7" }), txt(12, 103, "dT", { "font-size": "7" }));
       nodes.push(el("rect", { x: 218, y: 18, width: 10, height: 42, fill: c0, opacity: "0.8" }));
-      nodes.push(el("rect", { x: 218, y: 60, width: 10, height: 42, fill: RED, opacity: "0.8" }));
+      nodes.push(el("rect", { x: 218, y: 60, width: 10, height: 42, fill: c1, opacity: "0.8" }));
       nodes.push(txt(232, 24, "+1", { "font-size": "7" }), txt(232, 100, "-1", { "font-size": "7" }));
       break;
     }
@@ -274,7 +278,7 @@ function renderChartSvg(spec) {
         { x: 138, y: 56, w: 58, h: 60, fill: c2, label: "債券 14%" },
         { x: 198, y: 56, w: 46, h: 36, fill: "#4B5563", label: "現金" },
         { x: 198, y: 94, w: 46, h: 22, fill: c3, label: "避險" },
-        { x: 16, y: 80, w: 120, h: 36, fill: "#3B82F6", label: "核心配置 16%" },
+        { x: 16, y: 80, w: 120, h: 36, fill: pal[4] ?? c1, label: "核心配置 16%" },
       ];
       rects.forEach((r) => {
         nodes.push(el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: 2, fill: r.fill, stroke: "#FFFFFF", "stroke-width": "1.5" }));
@@ -367,5 +371,6 @@ function renderChartSvg(spec) {
 }
 
 export function renderChart(spec) {
-  return renderChartSvg(spec);
+  const plot = researchPlot(spec.type, false, null, spec.figurePalette ?? DEFAULT_PAL);
+  return plot ? h("div", { class: "pv pv-chart research-figure" }, plot) : renderChartSvg(spec);
 }

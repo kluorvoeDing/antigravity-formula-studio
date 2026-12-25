@@ -1,3 +1,4 @@
+import { figureColors } from "../../data/dashboard/inks.js";
 // 儀表板資料模型：集中定義風格色票、示意資料集，以及依配方與個人風格組出儀表板模型的 buildDashboardModel。
 import { indexDomain } from "../engine/domain.js";
 import { getPalettes, parseColorPalette } from "./palettes.js";
@@ -269,7 +270,7 @@ export function buildDashboardModel(domain, recipe, personalStyle = null, { them
       .map((id) => {
         const mod = ix.modules.get(id)?.module;
         const chartType = mod?.preview?.type ?? slugOf(id, "dashboard.chart.");
-        return mod && chartType ? { id, zh: mod.zh, type: chartType, readTip: mod.readTip } : null;
+        return mod && chartType ? { id, zh: mod.zh, type: chartType, readTip: mod.readTip, lesson: mod.lesson, figurePalette: figureColors(recipe) } : null;
       })
       .filter(Boolean),
     cssVars: {

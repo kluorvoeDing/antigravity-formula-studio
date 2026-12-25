@@ -4,6 +4,7 @@ import { h } from "./dom.js";
 const NARROW = window.matchMedia("(max-width: 820px)");
 
 export function createDrawer(panel, { copy }) {
+  let atlas = false;
   let open = false;
   let count = 0;
 
@@ -23,7 +24,7 @@ export function createDrawer(panel, { copy }) {
   document.body.append(bar);
 
   function sync() {
-    const narrow = NARROW.matches;
+    const narrow = NARROW.matches || atlas;
     const shown = narrow && open;
     panel.classList.toggle("is-open", shown);
     if (narrow && !open) panel.setAttribute("inert", "");
@@ -35,14 +36,14 @@ export function createDrawer(panel, { copy }) {
   function set(value) {
     open = value;
     sync();
-    if (open && NARROW.matches) {
+    if (open && (NARROW.matches || atlas)) {
       panel.setAttribute("tabindex", "-1");
       panel.focus({ preventScroll: true });
     }
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !open || !NARROW.matches) return;
+    if (event.key !== "Escape" || !open || !(NARROW.matches || atlas)) return;
     if (event.target.closest("dialog")) return;
     set(false);
     toggle.focus();
@@ -51,6 +52,12 @@ export function createDrawer(panel, { copy }) {
   sync();
 
   return {
+    setAtlas(next) {
+      if (next === atlas) return;
+      atlas = next;
+      document.body.classList.toggle("atlas", atlas);
+      set(false);
+    },
     update(info) {
       count = info.count;
       sync();

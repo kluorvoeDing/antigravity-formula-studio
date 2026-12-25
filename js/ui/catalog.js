@@ -1,5 +1,7 @@
+import { sheetControl } from "./plate-export.js";
+import { inks, paperId } from "../../data/dashboard/inks.js";
 // 中欄：目前步驟的教學卡，或起點步驟的配方與專案簡述。
-import { h, mount } from "./dom.js";
+import { h, mount, svg } from "./dom.js";
 import { renderPreview } from "../preview/index.js";
 import { renderPalette } from "../preview/kinds.js";
 import { parseColorPalette } from "../preview/palettes.js";
@@ -83,6 +85,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   function renderCategory(state, category, stepIndex, catIndex, multi) {
     const style = currentStyle(state);
     const taken = style && STYLE_OVERRIDES.includes(category.id) && style.overrides.includes(category.id);
+    const chart = category.id === "chart";
+    const numbered = chart && category.groups.flatMap(g => category.modules.filter(m => m.group === g.id));
     return h(
       "section",
       { class: ["category", taken && "is-taken"], id: `c-${category.id}` },
@@ -96,6 +100,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           if (ctx.activeFilter !== "all") return m.tags.includes(ctx.activeFilter);
           return true;
         });
+        if (category.id === "chart" && !modules.length) return null;
         const counter = h("span", { class: "group-count" });
         const rule = h("span", {}, ruleText(group, state.recipe));
         counters.set(`${category.id}/${group.id}`, { el: counter, rule, category, group });
@@ -104,7 +109,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           { class: "group" },
           h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), rule, counter),
           modules.length
-            ? h("div", { class: "cards" }, modules.map((m, idx) => renderCard(ctx, state, m, category, group, `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`, idx)))
+            ? h("div", { class: "cards" }, modules.map((m, idx) => renderCard(ctx, state, m, category, group, chart ? String(numbered.indexOf(m)+1).padStart(3,"0") : `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`, idx)))
             : h("p", { class: "empty-filter" }, "目前篩選條件下沒有符合的模組，點選「全部」可顯示全部項目。"),
         );
       }),
@@ -135,7 +140,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     const ranked = [...counts.entries()]
       .sort((a, b) => (a[0] === "入門" ? -1 : b[0] === "入門" ? 1 : b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")))
       .map(([tag]) => tag);
-    const tags = ranked.slice(0, 8);
+    const chart = categories.find(c => c.id === "chart");
+    const tags = chart ? ["科研繪圖", ...chart.groups.filter(g => g.tag).map(g => g.tag)] : ranked.slice(0, 8);
     if (ctx.activeFilter !== "all" && ctx.activeFilter !== "picked" && counts.has(ctx.activeFilter) && !tags.includes(ctx.activeFilter)) {
       tags.push(ctx.activeFilter);
     }
@@ -146,6 +152,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
         {
           type: "button",
           class: ["filter-chip", ctx.activeFilter === key && "is-on"],
+          data: { filter: key },
           "aria-pressed": String(ctx.activeFilter === key),
           on: {
             click: () => {
@@ -159,7 +166,30 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     return h(
       "div",
       { class: "filter-bar", role: "region", "aria-label": "篩選與預覽控制" },
-      h("div", { class: "filter-chips" }, chip("all", "全部"), chip("picked", `已選 (${pickedTotal})`), tags.map((t) => chip(t, t))),
+      h("div", { class: "filter-chips" },
+        chip("all", chart ? "全部 " + chart.modules.length : "全部"),
+        chip("picked", `已選 (${pickedTotal})`),
+        tags.map((t) => chip(t, t === "科研繪圖" ? t + " " + counts.get(t) : t))),
+      chart && sheetControl(ctx),
+      chart && h("select", { class: "chart-jump", "aria-label": "依分析目的選圖", on: {
+        change: event => {
+          if (event.target.value.startsWith("tag:")) {
+            ctx.activeFilter = event.target.value.slice(4);
+            render(store.get());
+            return;
+          }
+          const group = chart.groups.find(g => g.id === event.target.value);
+          if (!group) return;
+          ctx.activeFilter = "all";
+          render(store.get());
+          const index = chart.groups.indexOf(group);
+          const target = el.querySelectorAll("#c-chart .group")[index];
+          target.querySelector(".card")?.scrollIntoView({ block: "start" });
+          target.querySelector(".card-figure")?.focus({ preventScroll: true });
+        },
+      } }, h("option", { value: "" }, "跳至分析目的…"), chart.groups.map(g => h("option", { value: g.id }, g.zh)),
+        h("optgroup", { label: "依圖表標籤篩選" },
+          ranked.filter(t => !tags.includes(t)).map(t => h("option", { value: "tag:" + t }, t)))),
       h(
         "div",
         { class: "filter-actions" },
@@ -200,14 +230,35 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     );
   }
 
+  function atlasHeader(state, chart) {
+    const picked = state.recipe.picks.color?.includes(paperId);
+    const id = picked && (parseColorPalette(state.recipe.colorPalette)?.palette.id ?? inks[0].id);
+    return h("header", { class: "research-head" },
+      h("div", {},
+        h("h1", {}, chart.zh, h("span", { class: "en", lang: "en" }, "Figure Atlas")),
+        h("p", {}, "點圖查看判讀與範例，按 ＋ 加入配方。圖中使用模擬資料。")),
+      h("div", { class: "ink-options", role: "group", "aria-label": "套用科研圖版配色" },
+        h("small", {}, picked ? "配方色票" : "預覽玫瑰霧紫 · 選色套用至配方"),
+        inks.map(p => h("button", { type: "button", "aria-pressed": String(p.id === id),
+          title: p.name + " · " + p.colors.map(c => c.hex).join(" "),
+          on: { click: () => {
+            actions.chooseColorPalette(paperId, p.id);
+            el.querySelector(".ink-options [aria-pressed=true]")?.focus({preventScroll:true});
+          } } },
+          h("span", {}, p.colors.map(c => h("i", { class: "ink-dot" },
+            svg("svg", { viewBox:"0 0 12 12", "aria-hidden":"true" }, svg("rect", { width:12, height:12, fill:c.hex }))))),
+          p.name))));
+  }
+
   function renderStep(state) {
     const stepIndex = domain.steps.findIndex((s) => s.id === state.stepId);
     const step = domain.steps[stepIndex];
     const categories = step.categories.map((id) => ix.categories.get(id));
     const multi = categories.length > 1;
     const lead = categories[0];
+    const sections = categories.map((category, i) => renderCategory(state, category, stepIndex, i, multi));
     return [
-      h(
+      lead.id === "chart" ? atlasHeader(state, lead) : h(
         "header",
         { class: "catalog-head" },
         h("p", { class: "catalog-step" }, `步驟 ${stepIndex}`),
@@ -216,7 +267,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       ),
       step.id === "style" && domain.personalStyle && renderStylePanel(state),
       renderFilterBar(state, categories),
-      categories.map((category, i) => renderCategory(state, category, stepIndex, i, multi)),
+      sections,
+      lead.id === "chart" && !ctx.cards.size && h("p", { class: "empty-filter" }, "尚未選取圖表。點「全部」瀏覽圖庫。"),
       stepNav(state),
     ];
   }
@@ -261,6 +313,8 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   }
 
   function patch(state) {
+    const pickedChip = el.querySelector("#c-chart") && el.querySelector('.filter-chips [data-filter="picked"]');
+    if (pickedChip) pickedChip.textContent = `已選 (${state.recipe.picks.chart?.length ?? 0})`;
     const chosenPal = parseColorPalette(state.recipe.colorPalette);
     for (const rec of ctx.cards.values()) {
       const { card, button, figureSlot, palButtons, module, group, category } = rec;
@@ -300,6 +354,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
 
   function layoutCardGrids() {
     for (const grid of el.querySelectorAll(".cards")) {
+      if (grid.closest("#c-chart")) continue;
       const items = [...grid.querySelectorAll(":scope > .card")];
       if (!items.length) continue;
       const heights = new Map();
@@ -311,7 +366,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
         heights.set(card, Math.ceil(card.getBoundingClientRect().height));
         if (det) det.hidden = wasHidden;
       }
-      if (!grid.dataset.sorted) {
+      if (!grid.dataset.sorted && !grid.querySelector(".research-card")) {
         items.sort((a, b) => Math.round(heights.get(a) / 8) - Math.round(heights.get(b) / 8) || Number(a.dataset.origIdx) - Number(b.dataset.origIdx));
         for (const card of items) grid.append(card);
         grid.dataset.sorted = "1";
@@ -360,7 +415,9 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       render(state);
       window.scrollTo({ top: 0 });
       el.focus({ preventScroll: true });
-    } else if (state.rev !== prev.rev || (styleChanged && state.stepId === "style")) render(state);
+    } else if (domain.id === "dashboard" && (state.stepId === "charts" || state.query) && (state.recipe.colorPalette !== prev.recipe.colorPalette || state.recipe.picks.color?.[0] !== prev.recipe.picks.color?.[0])) render(state);
+    else if (state.rev !== prev.rev || (styleChanged && state.stepId === "style")) render(state);
+    else if (ctx.activeFilter === "picked" && state.recipe.picks.chart !== prev.recipe.picks.chart && state.stepId === "charts") render(state);
     else if (state.recipe !== prev.recipe) patch(state);
   });
   render(store.get());
@@ -368,6 +425,10 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   return {
     expand(moduleId) {
       ctx.expandedCards.add(moduleId);
+      if (!ctx.cards.has(moduleId) && ctx.activeFilter !== "all") {
+        ctx.activeFilter = "all";
+        render(store.get());
+      }
       const rec = ctx.cards.get(moduleId);
       if (!rec) return;
       rec.card.classList.add("is-expanded");

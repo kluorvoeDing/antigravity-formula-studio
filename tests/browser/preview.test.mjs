@@ -99,3 +99,56 @@ for (const [domain, build] of [[web, buildPrototypeHtml], [dashboard, buildDashb
     }
   });
 }
+
+test("科研圖表離線匯出保留互動範例與模擬資料標示", async () => {
+  const page = await chrome.newPage({ width: 375 });
+  const recipe = defaultRecipe(dashboard);
+  recipe.picks.chart = ["dashboard.chart.ecdf", "dashboard.chart.roc"];
+  const file = join(outDir, "research.html");
+  writeFileSync(file, buildDashboardPrototypeHtml(dashboard, recipe));
+  await page.goto(pathToFileURL(file).href);
+  await page.waitFor(() => document.querySelectorAll("#research-examples svg").length === 2);
+  const outcome = await page.eval(() => {
+    const section = document.querySelector("#research-examples");
+    const select = section.querySelector("select");
+    const before = section.innerText.includes("8 筆不超過");
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event("change"));
+    return before && section.innerText.includes("5 筆不超過") && section.innerText.includes("教學模擬資料")
+      && document.documentElement.scrollWidth <= innerWidth;
+  });
+  assert.ok(outcome);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("科研案例的門檻、偏差、失效與分類數值可由範例表重算", async () => {
+  const page = await chrome.newPage();
+  await page.goto(site.url + "/#dashboard/charts");
+  await page.waitFor(() => document.querySelector(".research-card"));
+  const data = await page.eval(async () => {
+    const { researchPlot } = await import(new URL("/js/preview/research-plot.js", location.origin).href);
+    return [false, true].map(alt => {
+      const values = type => {
+        const rows = [];
+        researchPlot(type, alt, rows);
+        return rows.slice(1);
+      };
+      const d = values("bland-altman");
+      return {
+        fast: values("ecdf").filter(r => r[1] <= 60).length,
+        bias: d.reduce((s,r) => s + r[0] - r[1], 0) / d.length,
+        bounds: values("contour").every(r => r[2] >= 0 && r[2] <= 100),
+        survival: values("kaplan-meier").find(r => r[0] === 40)[4],
+        failure: values("weibull-cdf").find(r => r[0] === 50)[3],
+        detection: Math.max(...values("roc").filter(r => r[2] <= 0.1).map(r => r[3])),
+      };
+    });
+  });
+  assert.deepEqual(data.map(d => d.fast), [8, 5]);
+  assert.ok(data.every(d => Math.abs(d.bias-0.5) < 1e-8 && d.bounds));
+  assert.deepEqual(data.map(d => d.survival), [75, 65.625]);
+  assert.deepEqual(data.map(d => Math.round(d.failure)), [46, 12]);
+  assert.deepEqual(data.map(d => d.detection), [0.8, 0.4]);
+  await page.close();
+});

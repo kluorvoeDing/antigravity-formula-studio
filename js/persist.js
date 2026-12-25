@@ -48,7 +48,7 @@ export function sanitizeSavedRecipe(input) {
   const picks = {};
   for (const [cat, arr] of Object.entries(rawPicks).slice(0, 30)) {
     if (!/^[a-z-]{1,30}$/.test(cat) || !Array.isArray(arr)) continue;
-    const cleanIds = arr.map((x) => str(x, 80)).filter(Boolean).slice(0, 20);
+    const cleanIds = arr.map((x) => str(x, 80)).filter(Boolean).slice(0, domainId === "dashboard" && cat === "chart" ? 26 : 20);
     if (cleanIds.length) picks[cat] = cleanIds;
   }
   const rawBrief = input.brief && typeof input.brief === "object" ? input.brief : {};

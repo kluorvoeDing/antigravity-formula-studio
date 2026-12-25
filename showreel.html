@@ -1,19 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>ANTIGRAVITY // 2026 Motion Design Showreel</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #07080C; }
-  canvas { display: block; position: absolute; top: 0; left: 0; }
+  body { height: 100dvh; background: #07080c; color: #f5f5f5; display: grid; grid-template-rows: auto minmax(0,1fr) auto; justify-items: center; font: 14px system-ui, sans-serif; }
+  #glPost { width: 100%; height: 100%; object-fit: contain; }
+  header, footer { display: flex; align-items: center; gap: 16px; width: min(100%, 1200px); padding: 12px 20px; }
+  header { justify-content: space-between; letter-spacing: .08em; }
+  a { color: inherit; text-underline-offset: 4px; }
+  button { font: inherit; font-weight: 700; padding: 10px 18px; background: #adffd8; border: 0; border-radius: 24px; cursor: pointer; }
+  input { flex: 1; min-width: 0; accent-color: #adffd8; height: 44px; cursor: pointer; }
+  output { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none; }
+  #unavailable { align-self: center; padding: 24px; }
+  @media (max-width: 500px), (max-height: 500px) {
+    header, footer { padding: 6px 12px; gap: 10px; font-size: 12px; }
+    button { padding: 10px 14px; }
+  }
 </style>
 </head>
 <body>
+<header><a href="./">← 配方圖鑑</a><strong>ANTIGRAVITY / 2026</strong></header>
+<p id="unavailable" role="alert" hidden>無法啟動 WebGL 2。請使用支援 WebGL 2 的瀏覽器並開啟硬體加速後重試。</p>
 <canvas id="glScene" width="1920" height="1080" style="display:none"></canvas>
 <canvas id="ui2d" width="1920" height="1080" style="display:none"></canvas>
 <canvas id="glPost" width="1920" height="1080"></canvas>
 
+<footer hidden>
+  <button type="button" id="play">暫停</button>
+  <input type="range" id="timeline" aria-label="播放位置（秒）" min="0" max="30" step="0.1" value="0">
+  <output id="time">00:00 / 00:30</output>
+</footer>
 <script>
 (() => {
   const W = 1920, H = 1080, FPS = 60, TOTAL_FRAMES = 1800;
@@ -63,6 +84,12 @@
 
   const cPost = document.getElementById("glPost");
   const glP = cPost.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
+
+  if (!gl || !glP) {
+    cPost.hidden = true;
+    document.getElementById("unavailable").hidden = false;
+    return;
+  }
 
   function compileShader(g, type, src) {
     const s = g.createShader(type);
@@ -1643,14 +1670,40 @@
       fetch("/err?msg=" + encodeURIComponent(String(err)));
     });
   } else {
-    // Real-time interactive preview in any browser
-    let t0 = performance.now();
-    function loop(now) {
-      const elapsed = ((now - t0) / 1000) % 30.0;
-      window.renderFrame(Math.floor(elapsed * FPS) % TOTAL_FRAMES);
-      requestAnimationFrame(loop);
+    const play = document.getElementById("play");
+    const timeline = document.getElementById("timeline");
+    const time = document.getElementById("time");
+    document.querySelector("footer").hidden = false;
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let seconds = paused ? 1 : 0;
+    let origin = performance.now() - seconds * 1000;
+    let frame;
+    function draw() {
+      window.renderFrame(Math.min(TOTAL_FRAMES - 1, Math.floor(seconds * FPS)));
+      timeline.value = seconds;
+      time.value = "00:" + String(Math.floor(seconds)).padStart(2, "0") + " / 00:30";
     }
-    requestAnimationFrame(loop);
+    function loop(now) {
+      seconds = Math.max(0, now - origin) / 1000 % 30;
+      draw();
+      frame = requestAnimationFrame(loop);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      play.textContent = paused ? "播放" : "暫停";
+      origin = performance.now() - seconds * 1000;
+      if (paused) draw();
+      else frame = requestAnimationFrame(loop);
+    }
+    play.onclick = () => { paused = !paused; sync(); };
+    timeline.oninput = () => { seconds = timeline.valueAsNumber; sync(); };
+    document.addEventListener("keydown", event => {
+      if (event.code === "Space" && event.target === document.body) {
+        event.preventDefault();
+        play.click();
+      }
+    });
+    sync();
   }
 })();
 </script>

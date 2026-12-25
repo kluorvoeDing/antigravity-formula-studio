@@ -18,7 +18,7 @@ export function buildIndex(domain) {
         order,
         names: [norm(module.zh), norm(module.en)],
         alt: [...(module.aka ?? []), ...(module.tags ?? [])].map(norm),
-        body: norm(module.what),
+        body: norm(module.lesson ? [module.what, module.lesson.question, module.dataShape, module.readTip].join(" ") : module.what),
       });
     });
   }

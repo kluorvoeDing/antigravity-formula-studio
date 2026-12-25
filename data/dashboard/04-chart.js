@@ -1,9 +1,12 @@
+import research, { researchGroups } from "./research.js";
+
 export default {
   id: "chart",
   zh: "統計與圖表選型",
   en: "Charts by Analytical Intent",
-  intro: "別從「長條圖或折線圖」開始選，先選你想回答哪一種分析問題；每張卡皆附資料條件與誤用提醒。",
+  intro: "從研究問題選圖。開啟互動範例，比較兩組資料，練習判讀後再加入配方。",
   groups: [
+    ...researchGroups,
     {
       id: "trend",
       zh: "1. 看趨勢、門檻與時序演變",
@@ -456,5 +459,6 @@ export default {
       related: ["dashboard.color.sequential", "dashboard.purpose.portfolio-quant"],
       preview: { kind: "chart", type: "calendar-heatmap" },
     },
+    ...research,
   ],
 };

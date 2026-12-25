@@ -2,6 +2,17 @@
 import { h } from "./dom.js";
 import { iconApply } from "./icons.js";
 
+function enlarge(image, title) {
+  const dialog = h("dialog", { class: "result-view", "aria-label": title },
+    h("header", {}, h("strong", {}, title),
+      h("button", { type: "button", class: "ghost", on: { click: () => dialog.close() } }, "關閉")),
+    image.cloneNode(),
+  );
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 function field(ctx, state, key, label, hint, { multiline = false, rows = 3, placeholder = "" } = {}) {
   const id = `brief-${key}`;
   const props = { id, placeholder, on: { input: (event) => ctx.actions.setBrief(key, event.target.value) } };
@@ -20,19 +31,30 @@ export function renderStart(ctx, state, stepNav) {
   return [
     h(
       "header",
-      { class: "catalog-head" },
+      { class: "catalog-head start-head" },
       h("p", { class: "catalog-step" }, "步驟 0"),
       h("h1", {}, "起點", h("span", { class: "en", lang: "en" }, "Start")),
       h("p", { class: "intro" }, ctx.domain.tagline),
+      h("button", { type: "button", class: "brief-jump", on: { click: () => {
+        const first = document.querySelector("#brief-form input, #brief-form textarea");
+        first?.focus({ preventScroll: true });
+        first?.scrollIntoView({ block: "center" });
+      } } }, "填寫簡述 ↓"),
     ),
+    ctx.domain.id === "dashboard" && h("button", {
+      type: "button", class: "research-link", on: { click: () => ctx.actions.goStep("charts") },
+    }, "科研繪圖圖鑑", h("span", {}, "21 種互動範例　→")),
     h(
       "section",
       { class: "category" },
-      h("header", { class: "category-head" }, h("h2", {}, "從現成配方開始"), h("p", {}, "先套用一組完整的選擇，再到各步驟替換成你要的。套用會取代目前已選的模組。")),
+      h("header", { class: "category-head" }, h("h2", {}, "從現成配方開始"), h("p", {}, "套用會替換已選模組，保留簡述。")),
       h(
-        "div",
-        { class: "dice" },
-        h("div", {}, h("h3", {}, "靈感骰子"), h("p", {}, "還沒有方向？隨機擲出一份符合規則、沒有衝突的配方，也可只重抽單一維度。簡述與個人風格會保留。")),
+        "details",
+        { class: "dice", open: ctx.diceOpen, on: { toggle: event => {
+          if (event.target.isConnected) ctx.diceOpen = event.target.open;
+        } } },
+        h("summary", {}, "靈感骰子", h("span", {}, "隨機搭配模組")),
+        h("div", {}, h("p", {}, "隨機組合相容的模組，保留簡述與個人風格。")),
         h(
           "div",
           { class: "dice-actions" },
@@ -54,7 +76,14 @@ export function renderStart(ctx, state, stepNav) {
                 "figure",
                 { class: "preset-shot" },
                 h("img", { src: `assets/results/${ctx.domain.id}-${preset.id}.webp`, alt: preset.result, width: "768", height: "480", loading: "lazy", decoding: "async" }),
-                h("figcaption", {}, "AI 照這份配方做出的成品"),
+                h("figcaption", {}, h("a", {
+                  href: `./assets/results/${ctx.domain.id}-${preset.id}.webp`,
+                  "aria-label": `放大 AI 成品：${preset.zh}`,
+                  on: { click: event => {
+                    event.preventDefault();
+                    enlarge(event.currentTarget.closest("figure").querySelector("img"), preset.zh);
+                  } },
+                }, "放大 AI 成品 ↗")),
               ),
             h("h3", {}, preset.zh),
             h("p", {}, preset.what),
@@ -66,12 +95,12 @@ export function renderStart(ctx, state, stepNav) {
                 "button",
                 {
                   type: "button",
-                  class: "solid is-icon",
+                  class: "solid apply-preset",
                   "aria-label": `套用配方：${preset.zh}`,
                   title: "套用這個配方",
                   on: { click: () => ctx.actions.usePreset(preset.id) },
                 },
-                iconApply(),
+                "套用", iconApply(),
               ),
             ),
           ),
@@ -84,7 +113,7 @@ export function renderStart(ctx, state, stepNav) {
       h("header", { class: "category-head" }, h("h2", {}, brief.title), h("p", {}, brief.intro)),
       h(
         "div",
-        { class: "form" },
+        { class: "form", id: "brief-form" },
         brief.fields.map((f) => field(ctx, state, f.key, f.label, f.hint ?? "", { multiline: f.multiline, rows: f.rows, placeholder: f.placeholder ?? "" })),
         brief.unclear &&
         h(

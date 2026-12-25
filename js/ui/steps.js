@@ -42,6 +42,10 @@ export function mountSteps(el, store, domain, actions) {
         }),
       ),
     );
+    const active = el.querySelector(".is-current");
+    if (active && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft += active.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - active.offsetWidth) / 2;
+    }
   }
 
   store.subscribe((state, prev) => {

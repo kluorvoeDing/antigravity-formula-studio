@@ -39,7 +39,7 @@ export default {
     { id: "start", zh: "起點", hint: "挑選場景配方，或寫下核心分析問題", kind: "start" },
     { id: "frame", zh: "定位版型", hint: "決策場景與高級排版骨架", categories: ["purpose", "layout"] },
     { id: "kpi", zh: "指標卡", hint: "帶比較基準與餘裕的 KPI", categories: ["kpi"] },
-    { id: "charts", zh: "統計圖表", hint: "依 6 大分析目的選圖＋誤用指南", categories: ["chart"] },
+    { id: "charts", zh: "統計圖表", hint: "科研繪圖、互動案例與判讀練習", categories: ["chart"] },
     { id: "analytics", zh: "統計標註", hint: "門檻帶、微分斜率與分位異常", categories: ["analytics"] },
     { id: "explore", zh: "探索明細", hint: "同步準星、資料動效與明細表", categories: ["explore", "table", "motion"] },
     { id: "visual", zh: "質感色階", hint: "流派、等寬數字與數據色票", categories: ["style", "typography", "color"] },

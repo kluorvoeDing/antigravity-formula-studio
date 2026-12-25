@@ -87,6 +87,7 @@ export const TAGS = [
   "中文", "入門", "進階", "版面", "回饋", "輸入", "浮層", "排序篩選",
   // 影片、圖片與 Flow
   "構圖", "鏡頭", "運鏡", "光線", "材質", "攝影", "節奏", "聲音", "字幕", "後製", "敘事結構", "規格", "一致性",
+  "分布與密度", "矩陣與曲面", "模型比較", "科研繪圖", "分布探索", "差異與一致性", "實驗設計", "可靠度與分類",
   // 儀表板與統計分析
   "儀表板", "趨勢與門檻", "分佈與異常", "比較與排行", "關聯分析", "構成與流向", "時程與合規",
   "電池測試", "投資量化", "即時戰情", "專案管理", "統計標註", "資料表", "數據色階",
@@ -96,6 +97,9 @@ export const PREVIEW_KINDS = ["wire", "specimen", "type", "palette", "shape", "m
 
 // chart 預覽：統計與分析圖表原型（見 js/preview/charts.js）
 export const CHART_KINDS = [
+  "ridge", "violins", "joint", "corr-grid", "surface", "radial-map", "tornado", "confusion", "radar",
+  "raincloud", "ecdf", "qq-normal", "paired", "forest", "bland-altman",
+  "residual", "interaction", "contour", "kaplan-meier", "weibull-cdf", "roc",
   "multi-line-sync", "threshold-band", "drawdown", "small-multiples",
   "box-plot", "histogram", "spc-control", "percentile-fan",
   "hbar", "waterfall", "pareto", "bullet",

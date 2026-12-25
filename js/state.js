@@ -1,3 +1,4 @@
+import { recipeHistory } from "./recipe-history.js";
 // 使用者操作 → 狀態變更。所有規則都交給 engine 的純函式。
 import { indexDomain, defaultRecipe, allPicked, picksInGroup, effectiveMin } from "./engine/domain.js";
 import { toggle, reorder, applyPreset, sanitize } from "./engine/select.js";
@@ -14,6 +15,8 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
   const rerollDecks = new Map();
 
   return {
+    ...recipeHistory(store, () => rerollDecks.clear()),
+
     goStep(stepId) {
       if (domain.steps.some((s) => s.id === stepId)) store.set({ stepId, query: "" });
     },
@@ -76,7 +79,7 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
     },
 
     resetRecipe() {
-      if (!confirm("要清空目前的配方與專案簡述嗎？這個動作無法復原。")) return;
+      if (!confirm("要清空目前的配方與專案簡述嗎？")) return;
       rerollDecks.clear();
       store.set({ recipe: defaultRecipe(domain), manualText: null, rev: bump() });
       toast("已清空配方");

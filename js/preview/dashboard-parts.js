@@ -150,7 +150,7 @@ export function renderInteractiveTracks(model, opts, trackLimit = null) {
 }
 
 export function renderChartCard(chart, palette) {
-  const preview = renderChart({ kind: "chart", type: chart.type, palette });
+  const preview = renderChart({ kind: "chart", type: chart.type, palette, figurePalette: chart.figurePalette });
   return h(
     "article",
     { class: "db-panel db-chart-card" },

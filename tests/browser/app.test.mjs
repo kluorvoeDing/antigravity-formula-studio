@@ -116,3 +116,92 @@ test("匯入惡意內容不會執行", async () => {
     assert.equal(await page.eval(() => window.pwned ?? null), null);
   });
 });
+
+test("配方復原與重做會更新提示詞，修改簡述後清掉重做分支", async () => {
+  await withPage({ width: 1280 }, async (page) => {
+    await open(page, "#web/start");
+    const before = await promptText(page);
+    await applyFirstPreset(page);
+    const applied = await promptText(page);
+    assert.notEqual(before, applied);
+    const undo = () => page.eval(() => document.querySelector(".history-tools button").click());
+    await undo();
+    assert.equal(await promptText(page), before);
+    await page.eval(() => document.querySelector(".history-tools button:last-child").click());
+    assert.equal(await promptText(page), applied);
+    await undo();
+    await page.eval(() => {
+      const name = document.querySelector("#brief-name");
+      for (const value of ["測", "測試"]) {
+        name.value = value;
+        name.dispatchEvent(new Event("input"));
+      }
+    });
+    assert.ok(await page.eval(() => document.querySelector(".history-tools button:last-child").disabled));
+    await undo();
+    assert.equal(await promptText(page), before);
+  });
+});
+
+test("科研圖鑑 21 張圖都能切換兩組資料、查看判讀與練習，並從教學加入配方", async () => {
+  await withPage({ width: 390 }, async (page) => {
+    await open(page, "#dashboard/start");
+    const results = await page.eval(() => {
+      document.querySelector(".research-link").click();
+      const list = [...document.querySelectorAll(".study")];
+      const checked = list.map(button => {
+        button.click();
+        const modal = document.querySelector(".research-lesson");
+        const svg = () => modal.querySelector(".research-svg").outerHTML;
+        const rows = () => modal.querySelector("tbody").innerText;
+        modal.querySelector(".lesson-data summary").click();
+        const first = svg(), data = rows();
+        modal.querySelector(".lesson-cases button:last-child").click();
+        modal.querySelector(".lesson-quiz summary").click();
+        const valid = first !== svg() && !/NaN|undefined|Infinity/.test(first + svg())
+          && data.length > 0 && rows().length > 0 && data !== rows()
+          && modal.querySelector(".lesson-quiz p").textContent.length > 5
+          && modal.scrollWidth <= modal.clientWidth;
+        modal.close();
+        modal.remove();
+        return valid;
+      });
+      document.getElementById("m-dashboard.chart.raincloud").querySelector(".study").click();
+      document.querySelector(".research-lesson .solid").click();
+      return { checked, added: document.querySelector(".prompt").textContent.includes("雨雲圖") };
+    });
+    assert.deepEqual(results.checked, Array(21).fill(true));
+    assert.ok(results.added);
+  });
+});
+
+test("科研圖版色票同步圖卡、教學、配方和重載，舊圖與抽屜仍可操作", async () => {
+  await withPage({ width: 1440 }, async (page) => {
+    await open(page, "#dashboard/charts");
+    const applied = await page.eval(() => {
+      const get = sel => document.querySelector(sel);
+      get(".ink-options button:nth-of-type(2)").click();
+      const card = document.getElementById("m-dashboard.chart.joint");
+      card.querySelector(".card-figure").click();
+      const state = [
+        get(".export-sheet").options.length === 6,
+        !!card.querySelector('[fill="#1F3B73"]'),
+        !!get('.lesson-plot [fill="#1F3B73"]'),
+        get(".prompt").textContent.includes("#1F3B73"),
+      ];
+      get(".research-lesson").close();
+      get(".bar-toggle").click();
+      state.push(get("#recipe").classList.contains("is-open"));
+      get(".bar-toggle").click();
+      const original = document.getElementById("m-dashboard.chart.histogram");
+      original.querySelector(".card-figure").click();
+      state.push(!original.querySelector(".card-details").hidden);
+      return state;
+    });
+    assert.deepEqual(applied, Array(6).fill(true));
+    await page.eval(() => location.reload());
+    await page.waitFor(() => document.querySelector('.ink-options [aria-pressed=true]')?.textContent.includes("靛藍"));
+    await page.eval(() => document.querySelector('.step a[href="#dashboard/start"]').click());
+    await page.waitFor(() => !document.body.classList.contains("atlas") && !document.getElementById("recipe").inert);
+  });
+});

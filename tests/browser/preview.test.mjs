@@ -152,3 +152,61 @@ test("科研案例的門檻、偏差、失效與分類數值可由範例表重�
   assert.deepEqual(data.map(d => d.detection), [0.8, 0.4]);
   await page.close();
 });
+
+test("所有 22 種重繪圖表與原科研圖可混選離線輸出，兩案例均有對照表",async()=>{
+  const page=await chrome.newPage({width:390});
+  const chart=dashboard.categories.find(c=>c.id==="chart");
+  const old=chart.modules.slice(0,22);
+  for(const offset of [0,2]) {
+    const recipe=defaultRecipe(dashboard);
+    recipe.picks.chart=["dashboard.chart.joint",...chart.groups.flatMap(g=>old.filter(m=>m.group===g.id).slice(offset,offset+2).map(m=>m.id))];
+    const file=join(outDir,"mixed-"+offset+".html");
+    writeFileSync(file,buildDashboardPrototypeHtml(dashboard,recipe));
+    await page.goto(pathToFileURL(file).href);
+    await page.waitFor(()=>document.querySelector("#research-examples article svg"));
+    const result=await page.eval(()=>[...document.querySelectorAll("#research-examples article")].map(a=>{
+      const content=()=>a.querySelector("tbody").textContent;
+      const before=content();
+      const select=a.querySelector("select");
+      select.selectedIndex=1;select.dispatchEvent(new Event("change"));
+      return before.length && content()!==before && !/NaN|Infinity|undefined/.test(a.innerText) && a.querySelector("svg").getAttribute("viewBox")==="0 0 440 266"
+        ? a.querySelector("h3").textContent : "異常";
+    }));
+    assert.deepEqual(result,recipe.picks.chart.map(id=>chart.modules.find(m=>m.id===id).zh));
+  }
+  assert.deepEqual(page.errors,[]);
+  await page.close();
+});
+
+test("示例資料可重算門檻、總和、流量與相關方向",async()=>{
+  const page=await chrome.newPage();
+  await page.goto(site.url+"/#dashboard/charts");
+  await page.waitFor(()=>document.querySelector("#c-chart"));
+  const both=await page.eval(async()=>{
+    const {researchPlot}=await import(new URL("/js/preview/research-plot.js",location.origin).href);
+    return [false,true].map(alt=>{
+      const data=type=>{
+        const rows=[];
+        researchPlot(type,alt,rows);
+        return rows.slice(1);
+      };
+      const sum=a=>a.reduce((s,v)=>s+v,0);
+      const temp=data("threshold-band");
+      const flow=data("sankey");
+      const values=data("heatmap");
+      const x=values.map(v=>v[1]),y=values.map(v=>v[2]);
+      return [
+        temp.find(v=>v[2]==="是")?.[0]??null,Math.max(...temp.map(v=>v[1])),
+        Math.min(...data("drawdown").map(v=>v[3])),
+        data("waterfall").at(-1)[3],data("pareto").findIndex(v=>v[2]>=80)+1,
+        data("stacked-bar").every(v=>sum(v.slice(1))===100),
+        sum(data("treemap").map(v=>v[3])),
+        sum(flow.filter(v=>v[1]==="放行").map(v=>v[2])),
+        Math.sign(sum(x.map((v,i)=>v*y[i]))-sum(x)*sum(y)/x.length),
+        data("calendar-heatmap").length,
+      ];
+    });
+  });
+  assert.deepEqual(both,[[15,164,-20,112,3,true,100,94,1,112],[null,118,-20,88,5,true,100,84,-1,112]]);
+  await page.close();
+});

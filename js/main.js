@@ -74,7 +74,13 @@ const styleEditor = createStyleEditor(document.body, actions);
 const drawer = createDrawer(document.getElementById("recipe"), { copy: () => recipeView.copy() });
 
 const stepIndex = (id) => domain.steps.findIndex((s) => s.id === id);
+const mobileNav = document.getElementById("atlas-nav");
+mobileNav.addEventListener("click", () => {
+  mobileNav.setAttribute("aria-expanded", String(document.body.classList.toggle("nav-open")));
+});
 const setHue = (state) => {
+  mobileNav.setAttribute("aria-expanded","false");
+  document.body.classList.remove("nav-open");
   document.body.dataset.hue = String(stepIndex(state.stepId));
   drawer.setAtlas(domain.id === "dashboard" && state.stepId === "charts" && !state.query.trim());
 };

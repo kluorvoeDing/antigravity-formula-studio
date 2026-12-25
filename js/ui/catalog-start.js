@@ -43,7 +43,7 @@ export function renderStart(ctx, state, stepNav) {
     ),
     ctx.domain.id === "dashboard" && h("button", {
       type: "button", class: "research-link", on: { click: () => ctx.actions.goStep("charts") },
-    }, "科研繪圖圖鑑", h("span", {}, "21 種互動範例　→")),
+    }, "科研繪圖圖鑑", h("span", {}, "43 種互動範例　→")),
     h(
       "section",
       { class: "category" },

@@ -18,6 +18,11 @@ export function createDrawer(panel, { copy }) {
   const bar = h(
     "div",
     { class: "recipe-bar" },
+    h("button", {type:"button",class:"atlas-return",on:{click:()=>{
+      set(false);
+      document.getElementById("workspace").scrollTop=0;
+      document.querySelector(".chart-jump")?.focus({preventScroll:true});
+    }}}, "回頂端"),
     toggle,
     h("button", { type: "button", class: "solid", on: { click: () => copy() } }, "複製提示詞"),
   );
@@ -30,7 +35,7 @@ export function createDrawer(panel, { copy }) {
     if (narrow && !open) panel.setAttribute("inert", "");
     else panel.removeAttribute("inert");
     toggle.setAttribute("aria-expanded", String(shown));
-    toggle.textContent = `${shown ? "收合" : "查看"}配方與提示詞（${count} 個模組）`;
+    toggle.textContent = atlas ? `${shown ? "收合" : "查看"}配方 · 共 ${count} 個模組` : `${shown ? "收合" : "查看"}配方與提示詞（${count} 個模組）`;
   }
 
   function set(value) {

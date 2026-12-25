@@ -143,7 +143,7 @@ test("配方復原與重做會更新提示詞，修改簡述後清掉重做分�
   });
 });
 
-test("科研圖鑑 21 張圖都能切換兩組資料、查看判讀與練習，並從教學加入配方", async () => {
+test("科研圖鑑 43 張圖都能切換兩組資料、查看判讀與練習，並從教學加入配方", async () => {
   await withPage({ width: 390 }, async (page) => {
     await open(page, "#dashboard/start");
     const results = await page.eval(() => {
@@ -170,7 +170,7 @@ test("科研圖鑑 21 張圖都能切換兩組資料、查看判讀與練習，�
       document.querySelector(".research-lesson .solid").click();
       return { checked, added: document.querySelector(".prompt").textContent.includes("雨雲圖") };
     });
-    assert.deepEqual(results.checked, Array(21).fill(true));
+    assert.deepEqual(results.checked, Array(43).fill(true));
     assert.ok(results.added);
   });
 });
@@ -195,7 +195,8 @@ test("科研圖版色票同步圖卡、教學、配方和重載，舊圖與抽�
       get(".bar-toggle").click();
       const original = document.getElementById("m-dashboard.chart.histogram");
       original.querySelector(".card-figure").click();
-      state.push(!original.querySelector(".card-details").hidden);
+      state.push(get(".research-lesson[open] h2")?.textContent === "分佈直方與密度曲線圖");
+      get(".research-lesson[open]").close();
       return state;
     });
     assert.deepEqual(applied, Array(6).fill(true));
@@ -203,5 +204,45 @@ test("科研圖版色票同步圖卡、教學、配方和重載，舊圖與抽�
     await page.waitFor(() => document.querySelector('.ink-options [aria-pressed=true]')?.textContent.includes("靛藍"));
     await page.eval(() => document.querySelector('.step a[href="#dashboard/start"]').click());
     await page.waitFor(() => !document.body.classList.contains("atlas") && !document.getElementById("recipe").inert);
+  });
+});
+
+test("研究問題和圖版互切，保留 B 案例與名額，指定替換可復原", async () => {
+  await withPage({width:390},async page=>{
+    await open(page,"#dashboard/charts");
+    const checks=await page.eval(()=>{
+      const get=s=>document.querySelector(s);
+      const click=s=>get(s).click();
+      const card=id=>document.getElementById("m-dashboard.chart."+id);
+      const picked=id=>card(id).classList.contains("is-picked");
+      const results=[];
+      click('[data-mode="questions"]');
+      results.push(get(".group-rule h2").innerText.includes("哪一批"));
+      click(".show-tools");
+      results.push(get(".export-sheet").offsetWidth>0);
+      const select=get(".chart-jump");
+      select.value="group:density";
+      select.dispatchEvent(new Event("change"));
+      results.push(document.querySelectorAll("#c-chart .card").length===3);
+      card("joint").querySelector(".study").click();
+      click(".lesson-cases button:last-child");
+      get(".research-lesson").close();
+      click('[data-mode="plates"]');
+      card("joint").querySelector(".card-figure").click();
+      results.push(get(".research-lesson[open] .lesson-cases button:last-child").getAttribute("aria-pressed")==="true");
+      get(".research-lesson[open]").close();
+      for(const id of ["ridge","violins","joint"])card(id).querySelector(".add").click();
+      results.push(get(".chart-swap").open && get(".plate-limit").textContent.includes("2/2"));
+      click(".chart-swap .ghost");
+      results.push(picked("ridge") && picked("violins") && !picked("joint"));
+      card("joint").querySelector(".add").click();
+      click(".chart-swap[open] .swap-option:nth-of-type(2)");
+      results.push(picked("ridge") && !picked("violins") && picked("joint"));
+      click(".history-tools button");
+      results.push(picked("ridge") && picked("violins") && !picked("joint"));
+      results.push(get("#workspace").getBoundingClientRect().bottom<=get(".recipe-bar").getBoundingClientRect().top);
+      return results;
+    });
+    assert.deepEqual(checks,Array(9).fill(true));
   });
 });

@@ -53,6 +53,20 @@ export function createActions(store, domain, { toast, confirm, builtinStyles = [
       else toast(picked ? `已加入「${name(moduleId)}」` : `已移除「${name(moduleId)}」`);
     },
 
+    replaceChart(outgoing, incoming) {
+      const { recipe } = store.get();
+      const picks = recipe.picks.chart ?? [];
+      const entry = ix.modules.get(outgoing);
+      if (entry?.category.id !== "chart" || entry.group !== ix.modules.get(incoming)?.group ||
+          !picks.includes(outgoing) || picks.includes(incoming)) return;
+      const removed = toggle(domain, recipe, outgoing);
+      if (removed.reason) return;
+      const next = toggle(domain, removed.recipe, incoming);
+      if (next.reason) return;
+      setRecipe(next.recipe);
+      toast(`已將「${name(outgoing)}」替換為「${name(incoming)}」`);
+    },
+
     movePick(categoryId, from, to) {
       setRecipe(reorder(store.get().recipe, categoryId, from, to));
     },

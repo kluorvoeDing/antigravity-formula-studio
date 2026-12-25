@@ -1,3 +1,5 @@
+import { downloadSvg } from "../ui/plate-export.js";
+import { analyticalPlot } from "./analytical-plots.js";
 import { renderPlate } from "./plates.js";
 import { researchPlot } from "./research-plot.js";
 // 零依賴單檔儀表板 HTML 原型產生器：內嵌設計變數、範例數據、多通道 SVG 同步準星圖、CSV/JSON 拖放解析、保峰降採樣與 @media print 列印樣式。
@@ -26,7 +28,7 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
   const model = buildDashboardModel(domain, recipe, personalStyle);
   const v = model.cssVars;
   const initData = {
-    research: model.charts.filter(chart => chart.lesson),
+    research: model.charts,
     title: model.title,
     tagline: model.tagline,
     dataset: model.dataset,
@@ -118,7 +120,12 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
     ${analysisCss}
     #research-examples { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
     #research-examples article { min-width:0; break-inside:avoid; }
-    #research-examples svg { display:block; width:100%; background:white; margin:10px 0; }
+    #research-examples svg { display:block; width:100%; height:auto; background:white; margin:10px 0; }
+    #research-examples article { display:flex; flex-direction:column; gap:8px; }
+    #research-examples select { font:inherit; padding:6px; max-width:100%; }
+    #research-examples summary { cursor:pointer; padding:5px 0; }
+    #research-examples .table-wrap { max-height:210px; }
+    #research-examples .btn { align-self:start; }
   </style>
 </head>
 <body class="db-style-${escHtml(model.styleSlug)}">
@@ -181,6 +188,8 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
   <script>
     const INIT = ${safeJsonEmbed(initData)};
     ${offlineDomSource()}
+    ${downloadSvg}
+    ${analyticalPlot}
     ${renderPlate}
     ${researchPlot}
     const research = document.getElementById("research-examples");
@@ -189,11 +198,31 @@ export function buildDashboardPrototypeHtml(domain, recipe, personalStyle = null
       const example = h("div");
       const select = h("select", { "aria-label": chart.zh + "案例" },
         chart.lesson.cases.map(([name], index) => h("option", { value: String(index) }, name)));
-      const update = () => example.replaceChildren(researchPlot(chart.type, select.selectedIndex === 1, null, chart.figurePalette),
-        h("p", {}, chart.lesson.cases[select.selectedIndex][1]));
+      const table = h("div", {class:"table-wrap", tabindex:"0"});
+      const update = () => {
+        const rows = [];
+        const graphic = researchPlot(chart.type, select.selectedIndex === 1, rows, chart.figurePalette);
+        const header = rows.shift();
+        example.replaceChildren(graphic, h("p", {}, chart.lesson.cases[select.selectedIndex][1]));
+        table.replaceChildren(h("table", {},
+          h("thead", {}, h("tr", {}, header.map(c => h("th", {scope:"col"}, c)))),
+          h("tbody", {}, rows.map(data => h("tr", {}, data.map(c => h("td", {}, String(c))))))));
+        table.scrollTop = 0;
+      };
       select.addEventListener("change", update);
-      research.append(h("article", { class: "panel" }, h("h3", {}, chart.zh),
-        h("p", {}, "教學模擬資料 · 不隨匯入檔案變動"), h("p", {}, chart.lesson.question), select, example));
+      const download = h("button", {type:"button", class:"btn no-print"}, "下載示例 SVG");
+      download.addEventListener("click", () => {
+        const copy = example.querySelector("svg").cloneNode(true);
+        copy.prepend(svg("rect",{width:440,height:266,fill:"white"}));
+        copy.setAttribute("width",880);
+        copy.setAttribute("height",532);
+        downloadSvg(copy, chart.type + "-demo-" + (select.selectedIndex ? "B" : "A"));
+      });
+      research.append(h("article", {class:"panel"}, h("h3", {}, chart.zh),
+        h("p", {class:"muted"}, "教學模擬資料 · 不隨匯入檔案變動"), h("p", {}, chart.lesson.question),
+        select, example, h("p", {}, chart.readTip),
+        h("details", {}, h("summary", {}, "對照範例資料表"), table),
+        h("details", {}, h("summary", {}, chart.lesson.quiz), h("p", {}, chart.lesson.answer)), download));
       update();
     }
     ${analysisWorkbench}

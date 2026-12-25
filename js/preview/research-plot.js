@@ -1,3 +1,4 @@
+import { analyticalPlot } from "./analytical-plots.js";
 import { renderPlate } from "./plates.js";
 import { svg } from "../ui/dom.js";
 
@@ -234,7 +235,7 @@ export function researchPlot(type, alternate = false, rows = null, palette = ["#
       text(X(0.1)+12,Y(best)+18,best.toFixed(2),amber,"start");
       break;
     }
-    default: return renderPlate(type, alternate, rows, palette);
+    default: return renderPlate(type, alternate, rows, palette) ?? analyticalPlot(type, alternate, rows, palette);
   }
   return svg("svg", { viewBox:"0 0 440 266", class:"research-svg", role:"img", "aria-label":label,
     "font-family":"Arial, PingFang TC, sans-serif" }, nodes);

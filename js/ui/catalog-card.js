@@ -1,3 +1,4 @@
+import { toggleChart } from "./atlas.js";
 import { figureColors } from "../../data/dashboard/inks.js";
 import { openLesson } from "./research-lesson.js";
 // 目錄頁的模組卡片：單張卡片的繪製、加入按鈕狀態與程式碼片段複製。
@@ -58,7 +59,7 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
   const palettes = category.id === "color" ? getPalettes(module.id) : null;
   const snippet = getSnippet(module.id);
 
-  const button = h("button", { class: "add is-icon", type: "button", on: { click: () => ctx.actions.toggleModule(module.id) } });
+  const button = h("button", { class: "add is-icon", type: "button", on: { click: () => chart ? toggleChart(ctx,module) : ctx.actions.toggleModule(module.id) } });
   renderAddButton(button, picked, order, Boolean(group.ordered), buttonLabel(state, module, group, category));
 
   let detailsEl = null;
@@ -73,7 +74,7 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
     }
     card.classList.toggle("is-expanded", nextOpen);
     if (detailsEl) detailsEl.hidden = !nextOpen;
-    if (figEl) figEl.setAttribute("aria-expanded", String(nextOpen));
+    if (figEl && !chart) figEl.setAttribute("aria-expanded", String(nextOpen));
     if (nameEl) nameEl.setAttribute("aria-expanded", String(nextOpen));
   };
   const openFigure = module.lesson ? () => openLesson(ctx, module) : toggleDetails;
@@ -209,7 +210,8 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
           class: "card-figure",
           role: "button",
           tabindex: "0",
-          "aria-expanded": String(isOpen),
+          "aria-expanded": chart ? null : String(isOpen),
+          "aria-haspopup": chart && "dialog",
           title: module.lesson ? "開啟互動範例與判讀" : "展開或收合細節",
           "aria-label": chart && module.zh + (module.lesson ? "，開啟互動範例" : "，查看詳情"),
           on: { click: openFigure, keydown: e => {
@@ -247,6 +249,10 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
     h("span", { class: "en", lang: "en" }, module.en),
   );
 
+  if (chart) {
+    nameEl = h("button", { type:"button", "aria-expanded":String(isOpen), title:"展開或收合圖表說明", on:{ click:toggleDetails } },
+      h("span", { class:"zh" },module.zh), h("span", { class:"en",lang:"en" },module.en));
+  }
   const card = h(
     "article",
     {
@@ -264,11 +270,13 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
     h(
       "div",
       { class: "card-body" },
-      h("div", { class: "card-head-row" }, chart && h("span", { class: "plate-index" }, number), nameEl, h("div", { class: "card-quick-acts" }, button)),
+      h("div", { class: "card-head-row" }, chart && h("span", { class: "plate-index" }, number), chart ? h("h3", {class:"card-name"}, nameEl) : nameEl, h("div", { class: "card-quick-acts" }, button)),
       module.lesson && [
         h("p", { class: "research-question" }, module.lesson.question),
-        h("button", { type: "button", class: "study", "aria-haspopup": "dialog",
-          on: { click: () => openLesson(ctx, module) } }, "互動範例與判讀", h("span", {}, "A / B　↗")),
+        h("div", { class: "lesson-actions" },
+          h("span", { class:"plate-limit" }, group.tag),
+          h("button", { type: "button", class: "study", "aria-haspopup": "dialog", "aria-label":module.zh + " A/B 判讀",
+            on: { click: () => openLesson(ctx, module) } }, "A/B 判讀")),
       ],
       palettePicker,
       detailsEl,

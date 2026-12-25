@@ -1,3 +1,4 @@
+import { toggleChart } from "./atlas.js";
 import { downloadSvg } from "./plate-export.js";
 import { figureColors } from "../../data/dashboard/inks.js";
 import { h, mount, svg } from "./dom.js";
@@ -20,6 +21,7 @@ export function openLesson(ctx, module) {
   let current;
   function choose(i) {
     current = i;
+    ctx.atlas.cases.set(module.id, i);
     tabs.forEach((button, j) => button.setAttribute("aria-pressed", String(i === j)));
     const rows = [];
     mount(plot, researchPlot(preview.type, i === 1, rows, figureColors(ctx.store.get().recipe)));
@@ -37,10 +39,8 @@ export function openLesson(ctx, module) {
   const count = (ctx.store.get().recipe.picks.chart ?? []).filter(id => ctx.ix.modules.get(id)?.group.id === group.id).length;
   const picked = () => ctx.store.get().recipe.picks.chart?.includes(module.id);
   const apply = h("button", { type: "button", class: "solid", on: { click: () => {
-    const before = picked();
-    ctx.actions.toggleModule(module.id);
-    if (before !== picked()) dialog.close();
-  } } }, picked() ? "移出配方" : "加入配方 ＋");
+    toggleChart(ctx, module, () => dialog.close());
+  } } }, picked() ? "移出配方" : count >= group.max ? "替換已選圖表" : "加入配方");
   const dialog = h("dialog", { class: "research-lesson", "aria-labelledby": "lesson-title" },
     h("header", {},
       h("div", {}, h("h2", { id: "lesson-title" }, module.zh), h("p", { class: "en" }, module.en)),
@@ -65,7 +65,7 @@ export function openLesson(ctx, module) {
       h("button", { type: "button", class: "text-button", on: { click: () =>
         savePlot(plot.firstElementChild, preview.type + "-demo-" + (current ? "B" : "A")) } }, "下載示例 SVG"),
       apply));
-  choose(0);
+  choose(ctx.atlas.cases.get(module.id) ?? 0);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   document.body.append(dialog);
   dialog.showModal();

@@ -4,7 +4,7 @@
 
 最後更新：2026-12-25。更新這份文件時請同步改這一行與「目前進度」。
 
-**下一位 agent 請先看 [補齊配方卡示意圖的交接待辦](TODO-preset-previews.md)**。五個主題的起點頁共 32 張卡，保留既有 5 張，逐項補齊另外 27 張。
+**[接手提示詞](NEXT-AGENT.md) · [配方預覽驗收紀錄](TODO-preset-previews.md)**。五個主題共 32 張卡，5 張實測成品與 27 張示意圖均已就位。
 
 ## 這個專案是什麼
 
@@ -51,7 +51,7 @@ UPDATE_GOLDEN=1 node --test "tests/*.test.mjs"   # 模組或範本改動後更�
 ## Git 與部署
 
 - `redesign` 已於 2026-11-16 合併回 `main`（快轉），兩者一致。之後直接在 `main` 開新分支工作即可。舊版保留在標籤 `v2.5`。
-- **正式站跟隨 `main`**。本次交接的網站基準為 `3d30e5b`（2026-12-25，已調整超寬螢幕版面）。[開啟正式站](https://antigravity-formula-studio.vercel.app/)
+- **正式站跟隨 `main`**。本次交接的網站基準為 `53ae4e4`（2026-12-25，已補齊配方預覽及超寬螢幕版面）。[開啟正式站](https://antigravity-formula-studio.vercel.app/)
 - GitHub **已連動** Vercel（2026-12-18 確認）：推送到 `main` 就會自動部署正式站，不要再另外執行 `vercel deploy --prod`，否則會重複部署。
 - **預設自動合併與部署正式站（2026-11-29 起使用者已核准）**：只要 `node scripts/validate.mjs`、`npm test` 與無頭瀏覽器實機視覺檢查全部通過（0 錯誤），預設直接快轉合併回 `main`、推送至 GitHub（`git push origin main`）（推送後 Vercel 自動上線），再做線上健康檢查，不需另行詢問。僅在驗證失敗、合併衝突、破壞性改動或使用者該次明確指示「先不要部署」時停下來回報。
 - 退回舊版：`git checkout v2.5` 後 `vercel deploy --prod`，或在 Vercel 後台把上一個正式部署重新 promote。
@@ -110,7 +110,7 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是每個配
 | P12 換版型輪換防重複、全版型骨架視覺差異補齊與門檻語意修正 | 完成（2026-11-29，分支 `p12-layout-parity-polish`） |
 | 12/1 增補：任務板與步驟工作台、兩期比較與聚焦檢視、儀表板動態類別 | 完成（2026-12-01，`ab3c7af`、`e3b4e8c`、`e0b1ba5`） |
 | P13 提示詞實測、精簡版、自動化瀏覽器測試與拆檔 | 完成（2026-12-18，分支 `p13-quality`） |
-| 12/25 起點頁配方卡示意圖 | 已盤點，待補 27 張。[逐張檔名、製作與驗收清單](TODO-preset-previews.md) |
+| 12/25 起點頁配方卡示意圖 | 32/32 已完成。[逐張檔名、製作與驗收清單](TODO-preset-previews.md) |
 
 網頁主題目前的模組數請以 `node scripts/validate.mjs` 的輸出為準。完整的目標清單在 `docs/web-module-roster.md`，清單上標 ✅ 的已寫完。
 
@@ -327,7 +327,7 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是每個配
 
 ### 成品截圖
 
-配方加上 `result: "替代文字"`，並放一張 `assets/results/<主題>-<配方>.webp`（768×480），起點頁的配方卡就會顯示。validate 會檢查檔案存在。目前 5 張，都是實測的真實產出。
+配方加上 `result: "替代文字"`，並放一張 `assets/results/<主題>-<配方>.webp`（768×480），起點頁的配方卡就會顯示。validate 會檢查檔案存在。每張配方都要提供圖片與 10–60 字的繁中替代文字。示意圖加上 `preview: true`。實測成品排在示意圖前。
 
 ### 測試與 CI
 
@@ -341,7 +341,7 @@ tests/                  fixture.mjs 是測試用小主題；golden/ 是每個配
 ### 待辦
 
 - **匯出的網頁原型覆蓋不足**：38 種區塊裡只有一部分有專屬畫面，其餘用同一張通用卡片代替，元件也不會輸出。例如「實體硬體感互動控台」匯出後幾乎是空的。
-- [其餘 27 張配方卡的實測、成品圖與完整性測試](TODO-preset-previews.md)。
+
 
 ## 已知的小問題
 

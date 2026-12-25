@@ -5,3 +5,5 @@
 ## 進度
 
 初始為 5/32。先核對工作樹中的圖檔和資料，待辦勾選代表完成驗收。
+
+第一批已落地 24/32，未驗收。剩 web-spatial-workbench、web-tactile-console、web-scrolly-feature、web-knowledge-reader 及四張儀表板，再補全量測試。

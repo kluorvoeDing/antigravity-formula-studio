@@ -67,7 +67,7 @@ export function renderStart(ctx, state, stepNav) {
       h(
         "div",
         { class: "presets" },
-        [...ctx.domain.presets].sort((a, b) => Boolean(b.result) - Boolean(a.result)).map((preset) =>
+        [...ctx.domain.presets].sort((a, b) => Number(a.preview ?? false) - Number(b.preview ?? false)).map((preset) =>
           h(
             "article",
             { class: "preset" },
@@ -78,12 +78,12 @@ export function renderStart(ctx, state, stepNav) {
                 h("img", { src: `assets/results/${ctx.domain.id}-${preset.id}.webp`, alt: preset.result, width: "768", height: "480", loading: "lazy", decoding: "async" }),
                 h("figcaption", {}, h("a", {
                   href: `./assets/results/${ctx.domain.id}-${preset.id}.webp`,
-                  "aria-label": `放大 AI 成品：${preset.zh}`,
+                  "aria-label": `放大${preset.preview ? "示意圖" : " AI 成品"}：${preset.zh}`,
                   on: { click: event => {
                     event.preventDefault();
                     enlarge(event.currentTarget.closest("figure").querySelector("img"), preset.zh);
                   } },
-                }, "放大 AI 成品 ↗")),
+                }, preset.preview ? "放大示意圖 ↗" : "放大 AI 成品 ↗")),
               ),
             h("h3", {}, preset.zh),
             h("p", {}, preset.what),

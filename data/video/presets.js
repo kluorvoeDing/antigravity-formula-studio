@@ -21,6 +21,8 @@ export default [
   },
   {
     id: "kinetic-social",
+    preview: true,
+    result: "直式黑底短片以螢光黃大字打出「現在就出發」",
     zh: "直式動態文字短片",
     what: "15 秒直式：一句一句對拍跳出的大字，無聲也看得懂。",
     picks: {
@@ -36,6 +38,8 @@ export default [
   },
   {
     id: "data-story",
+    preview: true,
+    result: "珊瑚色長條逐年上升，標示通勤騎乘人次成長六成",
     zh: "數據動畫",
     what: "60 秒橫式：從問題到數字到結論，圖表一步步長出來，配旁白稿。",
     picks: {
@@ -51,6 +55,8 @@ export default [
   },
   {
     id: "illustrated-story",
+    preview: true,
+    result: "月光下小狐狸跟隨螢火蟲走進森林的插畫字幕畫面",
     zh: "插畫有聲故事",
     what: "60 秒橫式：分幕插畫加慢速視差推移，配旁白與字幕，適合有聲書片段。",
     picks: {

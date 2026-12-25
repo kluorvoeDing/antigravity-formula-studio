@@ -34,6 +34,8 @@ export default [
   },
   {
     id: "portfolio",
+    preview: true,
+    result: "超大黑體設計師姓名下方並列海報與建築攝影作品",
     zh: "個人作品集",
     what: "以作品大圖為主角的個人網站，風格大膽、動態明顯。",
     picks: {
@@ -52,6 +54,8 @@ export default [
   },
   {
     id: "docs",
+    preview: true,
+    result: "文件頁左側章節、中間快速開始與程式碼、右側頁內索引",
     zh: "文件網站",
     what: "三欄式的說明文件：章節目錄、文章、本頁索引，安靜好讀。",
     picks: {
@@ -73,6 +77,8 @@ export default [
   },
   {
     id: "blog",
+    preview: true,
+    result: "紙白底襯線部落格刊頭、文章日期與訂閱入口",
     zh: "個人部落格",
     what: "以長文閱讀為主的部落格：大字標題、文章列表、訂閱，排版像一本書。",
     picks: {
@@ -93,6 +99,8 @@ export default [
   },
   {
     id: "ecommerce-product",
+    preview: true,
+    result: "香水商品頁並列霧綠瓶身、香調、價格與購物按鈕",
     zh: "電商商品頁",
     what: "單一商品的銷售頁：商品大圖、賣點、評價、常見問題，手機上有固定的購買按鈕。",
     picks: {
@@ -162,6 +170,8 @@ export default [
   },
   {
     id: "event",
+    preview: true,
+    result: "橘色活動頁以日期、台北場地、報名入口及議程為主",
     zh: "活動報名頁",
     what: "一場活動的專屬頁：首屏就有日期地點與報名鈕，其後是議程、講者、地圖。",
     picks: {
@@ -192,6 +202,8 @@ export default [
   },
   {
     id: "link-in-bio",
+    preview: true,
+    result: "圓形頭像下方排列攝影作品、電子報與合作連結",
     zh: "社群連結頁",
     what: "從社群點進來的手機單欄頁：頭像、一句介紹、一排大按鈕連結。",
     picks: {
@@ -240,6 +252,8 @@ export default [
   },
   {
     id: "company",
+    preview: true,
+    result: "建築事務所首頁以清水模建築照片與完工數據呈現實績",
     zh: "企業形象網站",
     what: "公司的門面：清楚的定位、成果數字、案例、團隊與聯絡表單，風格穩重。",
     picks: {
@@ -269,6 +283,8 @@ export default [
   },
   {
     id: "waitlist",
+    preview: true,
+    result: "黑底白字的新品等候頁，中央是信箱欄位與加入按鈕",
     zh: "上線前等候頁",
     what: "產品上線前收 Email 的單頁：一句標題、一個欄位，深色黑白、字很大。",
     picks: {

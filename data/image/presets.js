@@ -5,6 +5,8 @@ const avoid = (...extra) => i("avoid", "no-watermark", "no-stray-text", ...extra
 export default [
   {
     id: "product-photo",
+    preview: true,
+    result: "柔和窗影下的霧綠香水瓶與木質球形瓶蓋",
     zh: "商品棚拍照",
     what: "方形商品照：單一商品、乾淨背景、窗邊柔光，一側留白可放文字。",
     picks: {
@@ -18,6 +20,8 @@ export default [
   },
   {
     id: "risograph-poster",
+    preview: true,
+    result: "藍色 TIDE 字樣與紅日海浪的雙色孔版印刷海報",
     zh: "孔版印刷海報",
     what: "直式海報：孔版印刷質感、互補撞色，標題逐字照抄放在留白處。",
     picks: {
@@ -32,6 +36,8 @@ export default [
   },
   {
     id: "film-portrait",
+    preview: true,
+    result: "金色逆光的草地上，白衣短髮女子回望鏡頭",
     zh: "底片人像",
     what: "直式人像：底片顆粒、黃金時刻逆光、85mm 柔焦背景，不放任何文字。",
     picks: {
@@ -47,6 +53,8 @@ export default [
   },
   {
     id: "comic-grid",
+    preview: true,
+    result: "小白兔種下幼苗、澆水到開花的粉彩四格分鏡",
     zh: "四格分鏡",
     what: "一張圖裡的 2×2 四格動畫風分鏡，同一個原創角色、粉彩配色。",
     picks: {

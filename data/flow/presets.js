@@ -5,6 +5,8 @@ const avoid = (...extra) => f("avoid", "text-overlays", "watermarks", ...extra);
 export default [
   {
     id: "cinematic-short",
+    preview: true,
+    result: "夕陽下背著行囊的旅人走向層疊山巒的電影分鏡",
     zh: "電影感短片",
     what: "橫式三個鏡頭：中景、緩慢推軌、底片質感與黃金時刻光線，配環境音。",
     picks: {
@@ -25,6 +27,8 @@ export default [
   },
   {
     id: "vertical-social",
+    preview: true,
+    result: "咖啡師將牛奶注入陶杯拉出心形的直式特寫",
     zh: "直式手持短片",
     what: "9:16 直式：特寫、手持鏡頭、紀錄片質感與陰天柔光，適合社群短影音。",
     picks: {
@@ -43,6 +47,8 @@ export default [
   },
   {
     id: "consistent-character",
+    preview: true,
+    result: "背著小背包的黃色機器人在森林裡行走的立體動畫分鏡",
     zh: "角色一致的動畫",
     what: "用參考素材固定角色：3D 動畫、跟拍鏡頭，角色會開口說話並有配樂。",
     picks: {

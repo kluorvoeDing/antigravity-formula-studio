@@ -315,8 +315,13 @@ dialog::backdrop { background: rgb(22 22 22 / 0.55); }
   * { transition-duration: 0.01ms !important; }
 }
 
+/* 超寬螢幕讓完整的卡片列填滿內容區，避免少量篩選結果放得過大。 */
+@media (min-width: 1921px) {
+  .presets:has(> .preset:nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); }
+  .cards:has(> .card:nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(288px, 1fr)); }
+}
+
 /* 圖鑑內容寬度隨配方欄、步驟欄切換，以實際欄寬調整字級與操作區。 */
-.shell { max-width: 1920px; margin: auto; }
 .catalog-head { padding: 22px 24px; margin-bottom: 24px; overflow-wrap: anywhere; }
 .catalog h1 { font-size: clamp(34px, 7cqi, 60px); line-height: 1.18; }
 .start-head { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }

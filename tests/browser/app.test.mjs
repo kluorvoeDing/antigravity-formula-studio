@@ -248,6 +248,29 @@ test("研究問題和圖版互切，保留 B 案例與名額，指定替換可�
   });
 });
 
+test("寬螢幕縮放時，左側步驟與右側配方貼齊頁首兩端", async () => {
+  await withPage({ width: 2400 }, async page => {
+    await open(page, "#dashboard/start");
+    for (const width of [2400, 1920, 1921, 3440, 1440]) {
+      await page.resize(width);
+      const gaps = await page.eval(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const header = box(".top");
+        return [box("#steps").left - header.left, header.right - box("#recipe").right,
+          document.documentElement.scrollWidth - document.documentElement.clientWidth];
+      });
+      assert.deepEqual(gaps, [0, 0, 0], width + "px 左右留白與水平溢出");
+      if (width >= 2400) {
+        const gap = await page.eval(() => {
+          const grid = document.querySelector(".presets");
+          return grid.getBoundingClientRect().right - grid.lastElementChild.getBoundingClientRect().right;
+        });
+        assert.ok(Math.abs(gap) < 1, width + "px 配方列右側不留空欄");
+      }
+    }
+  });
+});
+
 test("儀表板步驟 2 → 3（兩種模式）→ 4 共用導覽、配方、標題、圖卡和斷點", async () => {
   for (const width of [390, 1024, 1440, 1766]) {
     await withPage({width},async page=>{

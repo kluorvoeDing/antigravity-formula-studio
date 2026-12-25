@@ -3,9 +3,9 @@ import research, { researchGroups } from "./research.js";
 
 export default {
   id: "chart",
-  zh: "統計與圖表選型",
-  en: "Charts by Analytical Intent",
-  intro: "從研究問題選圖。開啟互動範例，比較兩組資料，練習判讀後再加入配方。",
+  zh: "統計圖表",
+  en: "Statistical Charts",
+  intro: "依研究問題選圖，或直接瀏覽 43 張圖版。點圖比較 A／B 模擬案例，點圖名展開說明。",
   groups: [
     ...researchGroups,
     {

@@ -74,16 +74,7 @@ const styleEditor = createStyleEditor(document.body, actions);
 const drawer = createDrawer(document.getElementById("recipe"), { copy: () => recipeView.copy() });
 
 const stepIndex = (id) => domain.steps.findIndex((s) => s.id === id);
-const mobileNav = document.getElementById("atlas-nav");
-mobileNav.addEventListener("click", () => {
-  mobileNav.setAttribute("aria-expanded", String(document.body.classList.toggle("nav-open")));
-});
-const setHue = (state) => {
-  mobileNav.setAttribute("aria-expanded","false");
-  document.body.classList.remove("nav-open");
-  document.body.dataset.hue = String(stepIndex(state.stepId));
-  drawer.setAtlas(domain.id === "dashboard" && state.stepId === "charts" && !state.query.trim());
-};
+const setHue = (state) => (document.body.dataset.hue = String(stepIndex(state.stepId)));
 setHue(initial);
 
 mountSteps(document.getElementById("steps"), store, domain, actions);
@@ -142,8 +133,8 @@ function flushSave() {
 window.addEventListener("pagehide", flushSave);
 store.subscribe((state, prev) => {
   if (state.query !== prev.query) searchInput.value = state.query;
-  if (state.stepId !== prev.stepId || state.query !== prev.query) setHue(state);
   if (state.stepId !== prev.stepId) {
+    setHue(state);
     const hash = `#${domain.id}/${state.stepId}`;
     if (location.hash !== hash) history.pushState(null, "", hash);
   }

@@ -89,9 +89,11 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     const numbered = chart && category.groups.flatMap(g => category.modules.filter(m => m.group === g.id));
     return h(
       "section",
-      { class: ["category", taken && "is-taken"], id: `c-${category.id}`, data: chart && { view: ctx.atlas.mode } },
+      { class: ["category", chart && ctx.atlas.mode === "plates" && "cards", taken && "is-taken"], id: `c-${category.id}`, data: chart && { view: ctx.atlas.mode } },
       multi && h("header", { class: "category-head" }, h("h2", {}, category.zh, h("span", { class: "en", lang: "en" }, category.en)), h("p", {}, category.intro)),
       taken && h("p", { class: "taken" }, `已由個人風格「${style.name}」決定。這一類的選擇不會寫進提示詞。`),
+      chart && h("div", {class:"group-rule plate-rule"},
+        h("h2", {}, "每組最多選 2 張"), h("span", {class:"group-count"})),
       category.groups.map((group) => {
         const pickedSet = new Set(state.recipe.picks[category.id] ?? []);
         const modules = category.modules.filter((m) => {
@@ -109,10 +111,10 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
           "div",
           { class: "group" },
           chart ? h("div", { class: "group-rule" },
-            h("h2", {}, h("span", {}, group.tag),group.zh.split(" · ").at(-1)),counter)
+            h("h2", {}, group.zh), rule, counter)
             : h("p", { class: "group-rule" }, category.groups.length > 1 && h("strong", {}, group.zh), rule, counter),
           modules.length
-            ? h("div", { class: "cards" }, modules.map((m, idx) => renderCard(ctx, state, m, category, group, chart ? String(numbered.indexOf(m)+1).padStart(3,"0") : `${stepIndex}-${String(category.modules.indexOf(m) + 1).padStart(2, "0")}`, idx)))
+            ? h("div", { class: "cards" }, modules.map((m, idx) => renderCard(ctx, state, m, category, group, `${stepIndex}-${String((chart ? numbered : category.modules).indexOf(m) + 1).padStart(2, "0")}`, idx)))
             : h("p", { class: "empty-filter" }, "目前篩選條件下沒有符合的模組，點選「全部」可顯示全部項目。"),
         );
       }),
@@ -127,11 +129,17 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       "nav",
       { class: "step-nav", "aria-label": "上一步與下一步" },
       prev ? h("button", { type: "button", class: "ghost", on: { click: () => actions.goStep(prev.id) } }, `上一步：${prev.zh}`) : h("span"),
+      domain.id === "dashboard" && state.stepId === "charts" && h("button", {
+        type: "button", class: "text-button", on: { click: () => {
+          window.scrollTo({ top: 0 });
+          el.focus({ preventScroll: true });
+        } },
+      }, "回頂端"),
       next ? h("button", { type: "button", class: "solid", on: { click: () => actions.goStep(next.id) } }, `下一步：${next.zh}`) : h("p", { class: "done-hint" }, "全部步驟都走完了。到右邊複製提示詞，貼給任何 AI。"),
     );
   }
 
-  function renderFilterBar(state, categories) {
+  function renderFilterBar(state, categories, chartTools) {
     const counts = new Map();
     let pickedTotal = 0;
     for (const c of categories) {
@@ -168,7 +176,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     return h(
       "div",
       { class: "filter-bar", role: "region", "aria-label": "篩選與預覽控制" },
-      h("div", { class: "filter-chips" }, chip("all", "全部"), chip("picked", `已選 (${pickedTotal})`), tags.map(t => chip(t,t))),
+      h("div", { class: "filter-chips" }, chip("all", "全部"), chip("picked", `已選 (${pickedTotal})`), chartTools?.chips ?? tags.map(t => chip(t,t))),
       h(
         "div",
         { class: "filter-actions" },
@@ -216,7 +224,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     const multi = categories.length > 1;
     const lead = categories[0];
     const sections = categories.map((category, i) => renderCategory(state, category, stepIndex, i, multi));
-    if (lead.id === "chart") return [atlasControls(ctx,state,lead,el), sections, stepNav(state)];
+    const chartTools = lead.id === "chart" ? atlasControls(ctx,state,lead,el) : null;
     return [
       h(
         "header",
@@ -226,7 +234,9 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
         h("p", { class: "intro" }, multi ? step.hint : lead.intro),
       ),
       step.id === "style" && domain.personalStyle && renderStylePanel(state),
-      renderFilterBar(state, categories),
+      renderFilterBar(state, categories, chartTools),
+      chartTools?.tools,
+      chartTools?.empty,
       sections,
       stepNav(state),
     ];
@@ -272,7 +282,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
   }
 
   function patch(state) {
-    if (state.stepId === "charts") updateAtlas(el,ctx,state);
+    if (state.stepId === "charts" && !state.query.trim()) updateAtlas(el,ctx,state);
     const chosenPal = parseColorPalette(state.recipe.colorPalette);
     for (const rec of ctx.cards.values()) {
       const { card, button, figureSlot, palButtons, module, group, category } = rec;
@@ -304,7 +314,7 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
       const min = effectiveMin(group, state.recipe);
       const nextRule = ruleText(group, state.recipe);
       if (rule && rule.textContent !== nextRule) rule.textContent = nextRule;
-      const text = category.id === "chart" ? `已選 ${n} / ${group.max}` : group.mode === "one" ? (n ? "已選" : "未選") : `已選 ${n} 個`;
+      const text = group.mode === "one" ? (n ? "已選" : "未選") : `已選 ${n} 個`;
       if (counter.textContent !== text) counter.textContent = text;
       counter.classList.toggle("is-short", n < min);
       if (category.id === "chart") {
@@ -383,7 +393,6 @@ export function mountCatalog(el, store, domain, actions, { highlight, editStyle,
     } else if (state.stepId !== prev.stepId) {
       ctx.activeFilter = "all";
       render(state);
-      document.getElementById("workspace")?.scrollTo({ top: 0 });
       window.scrollTo({ top: 0 });
       el.focus({ preventScroll: true });
     } else if (domain.id === "dashboard" && (state.stepId === "charts" || state.query) && (state.recipe.colorPalette !== prev.recipe.colorPalette || state.recipe.picks.color?.[0] !== prev.recipe.picks.color?.[0])) render(state);

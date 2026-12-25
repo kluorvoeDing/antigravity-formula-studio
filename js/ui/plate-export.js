@@ -24,13 +24,13 @@ export function exportSheet(cards, page, recipe) {
   }, svg("rect", { width, height, fill: "white" }),
     svg("text", { x:12, y:29, "font-size":15 }, `科研圖版　·　${palette.name}　·　模擬資料　 ${page+1} / ${Math.ceil(cards.length/9)}`),
     colors.map((color,i)=>svg("rect", { x:width-174+i*27, y:14, width:25, height:16, fill:color })));
-  group.forEach(({ card, module },i) => {
+  group.forEach(({ card, module, number },i) => {
     const plot = card.querySelector(".card-figure svg").cloneNode(true);
     for (const [key,value] of Object.entries({ x: 19, y: 40, width: 442, height: 267 })) plot.setAttribute(key,value);
-    const number = card.querySelector(".plate-index").textContent;
+    const index = number.split("-").at(-1).padStart(3, "0");
     sheet.append(svg("g", { transform: `translate(${480*(i%cols)} ${48+321*Math.floor(i/cols)})` },
       svg("rect", { x:3, y:2, width:474, height:316, fill:"none", stroke:"#E2E1E6" }),
-      svg("text", { x:14, y:24, "font-size":13 }, number+"　"+module.zh), plot));
+      svg("text", { x:14, y:24, "font-size":13 }, index+"　"+module.zh), plot));
   });
   downloadSvg(sheet, `科研圖版-${palette.name}-${page+1}`);
 }

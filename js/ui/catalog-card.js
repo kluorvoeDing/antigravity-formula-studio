@@ -270,18 +270,18 @@ export function renderCard(ctx, state, module, category, group, number, origIdx 
     h(
       "div",
       { class: "card-body" },
-      h("div", { class: "card-head-row" }, chart && h("span", { class: "plate-index" }, number), chart ? h("h3", {class:"card-name"}, nameEl) : nameEl, h("div", { class: "card-quick-acts" }, button)),
+      h("div", { class: "card-head-row" }, chart ? h("h3", {class:"card-name"}, nameEl) : nameEl, h("div", { class: "card-quick-acts" }, button)),
       module.lesson && [
         h("p", { class: "research-question" }, module.lesson.question),
         h("div", { class: "lesson-actions" },
           h("span", { class:"plate-limit" }, group.tag),
-          h("button", { type: "button", class: "study", "aria-haspopup": "dialog", "aria-label":module.zh + " A/B 判讀",
+          h("button", { type: "button", class: "study filter-chip", "aria-haspopup": "dialog", "aria-label":module.zh + " A/B 判讀",
             on: { click: () => openLesson(ctx, module) } }, "A/B 判讀")),
       ],
       palettePicker,
       detailsEl,
     ),
   );
-  ctx.cards.set(module.id, { card, button, figEl, nameEl, detailsEl, figureSlot, palButtons, activePalId: activePal?.id ?? null, lastKey: `${picked}:${order}`, module, group, category });
+  ctx.cards.set(module.id, { card, number, button, figEl, nameEl, detailsEl, figureSlot, palButtons, activePalId: activePal?.id ?? null, lastKey: `${picked}:${order}`, module, group, category });
   return card;
 }

@@ -175,11 +175,12 @@ test("科研圖鑑 43 張圖都能切換兩組資料、查看判讀與練習，�
   });
 });
 
-test("科研圖版色票同步圖卡、教學、配方和重載，舊圖與抽屜仍可操作", async () => {
+test("科研圖版色票同步圖卡、教學、配方和重載，桌機配方欄常駐", async () => {
   await withPage({ width: 1440 }, async (page) => {
     await open(page, "#dashboard/charts");
     const applied = await page.eval(() => {
       const get = sel => document.querySelector(sel);
+      get(".show-tools").click();
       get(".ink-options button:nth-of-type(2)").click();
       const card = document.getElementById("m-dashboard.chart.joint");
       card.querySelector(".card-figure").click();
@@ -190,9 +191,7 @@ test("科研圖版色票同步圖卡、教學、配方和重載，舊圖與抽�
         get(".prompt").textContent.includes("#1F3B73"),
       ];
       get(".research-lesson").close();
-      get(".bar-toggle").click();
-      state.push(get("#recipe").classList.contains("is-open"));
-      get(".bar-toggle").click();
+      state.push(get("#recipe").offsetWidth > 0 && !get("#recipe").inert && get(".recipe-bar").offsetWidth === 0);
       const original = document.getElementById("m-dashboard.chart.histogram");
       original.querySelector(".card-figure").click();
       state.push(get(".research-lesson[open] h2")?.textContent === "分佈直方與密度曲線圖");
@@ -217,7 +216,7 @@ test("研究問題和圖版互切，保留 B 案例與名額，指定替換可�
       const picked=id=>card(id).classList.contains("is-picked");
       const results=[];
       click('[data-mode="questions"]');
-      results.push(get(".group-rule h2").innerText.includes("哪一批"));
+      results.push(get(".group .group-rule h2").innerText.includes("哪一批"));
       click(".show-tools");
       results.push(get(".export-sheet").offsetWidth>0);
       const select=get(".chart-jump");
@@ -240,9 +239,61 @@ test("研究問題和圖版互切，保留 B 案例與名額，指定替換可�
       results.push(picked("ridge") && !picked("violins") && picked("joint"));
       click(".history-tools button");
       results.push(picked("ridge") && picked("violins") && !picked("joint"));
-      results.push(get("#workspace").getBoundingClientRect().bottom<=get(".recipe-bar").getBoundingClientRect().top);
+      click(".bar-toggle");
+      results.push(get(".recipe").classList.contains("is-open") && !get(".recipe").inert && get(".recipe-bar").offsetHeight > 0);
+      click(".bar-toggle");
       return results;
     });
     assert.deepEqual(checks,Array(9).fill(true));
   });
+});
+
+test("儀表板步驟 2 → 3（兩種模式）→ 4 共用導覽、配方、標題、圖卡和斷點", async () => {
+  for (const width of [390, 1024, 1440, 1766]) {
+    await withPage({width},async page=>{
+      await open(page,"#dashboard/kpi");
+      const frames=await page.eval(()=>{
+        const get=sel=>document.querySelector(sel);
+        const capture=()=>{
+          const shape=sel=>{
+            const item=get(sel);
+            const css=getComputedStyle(item);
+            const rect=item.getBoundingClientRect();
+            // 圖名長短不同，只比較文字起點和字型。其他元件另比對實際寬度。
+            const width=sel===".card-name .zh"?null:rect.width;
+            return [css.display,rect.x,width,css.borderWidth,css.borderRadius,css.fontSize,css.fontWeight];
+          };
+          return {
+            frame:[".top","#steps","#catalog",".catalog-head",".catalog-head h1",".recipe",".recipe-bar",".filter-chip",".card",".card-figure",".card-name .zh"].map(shape),
+            color:getComputedStyle(get(".catalog-head")).backgroundColor,
+            preview:getComputedStyle(get(".card-figure")).backgroundColor,
+            nav:getComputedStyle(get(".step.is-current a")).backgroundColor,
+            layout:getComputedStyle(get("#steps ol")).flexDirection,
+            panel:!get("#recipe").inert && get("#recipe").offsetWidth>0,
+            number:get(".card-no").textContent,
+            overflow:document.documentElement.scrollWidth-innerWidth,
+          };
+        };
+        const step=id=>get('.step a[href="#dashboard/'+id+'"]').click();
+        const states=[capture()];
+        step("charts");
+        for(const mode of ["questions","plates"]) {
+          get('[data-mode="'+mode+'"]').click();
+          states.push(capture());
+        }
+        step("analytics");
+        states.push(capture());
+        return states;
+      });
+      for(const [i,state] of frames.entries()) {
+        assert.deepEqual(state.frame,frames[0].frame, width+"px 第 "+i+" 次切換");
+        assert.equal(state.nav,state.color);
+        assert.equal(state.preview,state.color);
+        assert.ok(state.overflow<=0);
+        assert.equal(state.panel,width>820);
+        assert.equal(state.layout,width>1240?"column":"row");
+        assert.ok(state.number.startsWith([2,3,3,4][i]+"-"));
+      }
+    });
+  }
 });

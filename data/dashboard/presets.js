@@ -8,6 +8,8 @@ const coreAntiSlop = [
 export default [
   {
     id: "battery-abuse-test",
+    preview: true,
+    result: "深色測試儀表板顯示溫度、壓力、電壓同步曲線與批次狀態",
     zh: "電池安全性濫用測試分析",
     what: "兼顧單次試驗三通道（溫／壓／電）同步曲線、熱失控門檻與多批次盒鬚／合規矩陣。",
     picks: {
@@ -44,6 +46,8 @@ export default [
   },
   {
     id: "portfolio-quant",
+    preview: true,
+    result: "淨值折線下方呈現紅色回撤區間，右側比較資產配置",
     zh: "個人投資與資產回撤追蹤",
     what: "掌握累計報酬、水下回撤深度、增減瀑布拆解、持倉樹狀與長期行為行事曆。",
     picks: {
@@ -72,6 +76,8 @@ export default [
   },
   {
     id: "ai-telemetry-warroom",
+    preview: true,
+    result: "深色監控畫面並列多分位延遲曲線、心跳時間與警告事件",
     zh: "即時系統與 AI 代理戰情室",
     what: "2:1 主圖配告警事件流，監控 P50/P95/P99 延遲扇形帶、心跳新鮮度與錯誤率脈衝。",
     picks: {
@@ -101,6 +107,8 @@ export default [
   },
   {
     id: "project-capacity",
+    preview: true,
+    result: "專案儀表板以燃盡線與階梯狀甘特圖比較工作進度",
     zh: "專案進度與團隊產能排程",
     what: "非對稱網格並排燃盡曲線、關鍵里程碑甘特圖、目標子彈卡與瓶頸排行。",
     picks: {

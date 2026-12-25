@@ -129,6 +129,8 @@ export default [
   },
   {
     id: "dashboard",
+    preview: true,
+    result: "左側導覽列旁的營運數字、藍色訂單趨勢與通路明細",
     zh: "資料儀表板",
     what: "側欄加主畫面的後台：關鍵數字、趨勢圖、可排序的明細表，資訊密集但好掃讀。",
     picks: {
@@ -304,6 +306,8 @@ export default [
   },
   {
     id: "spatial-workbench",
+    preview: true,
+    result: "圓角配色工具左側設定色彩參數，右側展示色票輸出",
     zh: "雙層圓角雙欄工具台",
     what: "左側設定牆配右側固定輸出欄，Double-Bezel 質感配彈簧展開與滑動膠囊。",
     picks: {
@@ -324,6 +328,8 @@ export default [
   },
   {
     id: "tactile-console",
+    preview: true,
+    result: "銀灰色節奏控台配橘色訊號燈與立體快捷鍵",
     zh: "實體硬體感互動控台",
     what: "霧面鋁質底色配實體機械按鍵與訊號橘指示燈，全鍵盤即時回饋。",
     picks: {
@@ -344,6 +350,8 @@ export default [
   },
   {
     id: "scrolly-feature",
+    preview: true,
+    result: "深色發表頁的綠色極光與疊放的夜空攝影卡片",
     zh: "極光發表與捲動敘事頁",
     what: "深色克制極光背景配堆疊抽換卡組、CSS 捲動驅動與游標聚光邊框。",
     picks: {
@@ -364,6 +372,8 @@ export default [
   },
   {
     id: "knowledge-reader",
+    preview: true,
+    result: "象牙紙雙欄閱讀頁，左側章節清單與右側襯線文章",
     zh: "溫潤紙本雙欄知識庫",
     what: "主從雙欄檢視清單配溫潤象牙紙底與襯線標題，專為長時閱讀設計。",
     picks: {

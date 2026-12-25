@@ -52,14 +52,25 @@ for (const [id, load] of Object.entries(registry)) {
   });
 }
 
-test("配方卡的成品截圖都載得到", async () => {
+test("每張配方卡都有對應的 768 × 480 預覽圖與替代文字", async () => {
   for (const [id, load] of Object.entries(registry)) {
-    const expected = (await load()).default.presets.filter((p) => p.result).length;
+    const { presets } = (await load()).default;
     await withPage({}, async (page) => {
       await open(page, `#${id}/start`);
-      const widths = await page.eval(() => Promise.all([...document.querySelectorAll(".preset-shot img")].map(async (img) => { img.loading = "eager"; await img.decode(); return img.naturalWidth; })));
-      assert.equal(widths.length, expected);
-      assert.ok(widths.every((w) => w > 0));
+      const cards = await page.eval(() => Promise.all([...document.querySelectorAll(".preset")].map(async (card) => {
+        const images = card.querySelectorAll(".preset-shot img");
+        const img = images[0];
+        if (images.length !== 1) throw Error(card.querySelector("h3").textContent);
+        img.loading = "eager";
+        await img.decode();
+        return [card.querySelector("h3").textContent, img.getAttribute("src"), img.alt, img.naturalWidth, img.naturalHeight];
+      })));
+      assert.equal(cards.length, presets.length);
+      for (const preset of presets) {
+        assert.ok(preset.result?.trim());
+        assert.deepEqual(cards.find(([title]) => title === preset.zh),
+          [preset.zh, `assets/results/${id}-${preset.id}.webp`, preset.result, 768, 480]);
+      }
     });
   }
 });

@@ -336,11 +336,10 @@ export function validateDomain(domain, { allowEmpty = false } = {}) {
   for (const preset of domain.presets ?? []) {
     if (presetIds.has(preset.id)) errors.push(`配方 id 重複：${preset.id}`);
     presetIds.add(preset.id);
-    if (preset.result !== undefined) {
-      checkLen(errors, `配方 ${preset.id}`, "result", preset.result, [10, 60]);
-      const shot = `assets/results/${domain.id}-${preset.id}.webp`;
-      if (!existsSync(path.join(ROOT, shot))) errors.push(`配方 ${preset.id}：有 result 但找不到截圖 ${shot}`);
-    }
+    const alt = typeof preset.result === "string" ? preset.result.trim() : "";
+    checkLen(errors, `配方 ${preset.id}`, "result", alt, [10, 60]);
+    const shot = `assets/results/${domain.id}-${preset.id}.webp`;
+    if (!existsSync(path.join(ROOT, shot))) errors.push(`配方 ${preset.id}：找不到預覽圖 ${shot}`);
     const { dropped, recipe } = sanitize(domain, { picks: preset.picks });
     if (dropped.length) errors.push(`配方 ${preset.id}：含不合法的選取 ${dropped.join("、")}`);
     for (const issue of check(domain, recipe)) {
